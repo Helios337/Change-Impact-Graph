@@ -2,6 +2,8 @@
 
 A Jira issue panel for pharma and medical-device change control. A change request is traversed through its Jira links, grouped into impact categories, and checked against a transparent required-category matrix. The panel shows covered areas, blind spots, linked-but-unassessed records, similar prior changes with their deviation/CAPA outcomes, and public FDA signals kept separate from the Jira risk score.
 
+For a beginner-friendly explanation of Atlassian, Jira, Forge, the graph model, risk formula, readiness gates, practice exercises, and quizzes, read [the learning guide](docs/LEARNING_GUIDE.md).
+
 **Decision support only.** A qualified human reviews and approves every assessment. This is not 21 CFR Part 11 compliant or GxP validated. The Jira demo records are synthetic; public evidence is a checked-in openFDA snapshot.
 
 ## What works
