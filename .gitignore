@@ -1,0 +1,11 @@
+node_modules/
+static/ui/node_modules/
+static/ui/build/
+dist/
+coverage/
+.forge/
+.DS_Store
+*.log
+*.tsbuildinfo
+.playwright-mcp/
+preview-*.png

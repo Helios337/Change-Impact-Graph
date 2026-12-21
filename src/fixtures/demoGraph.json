@@ -1,0 +1,225 @@
+{
+  "rootKey": "CHG-101",
+  "changeType": "supplier",
+  "nodes": [
+    {
+      "key": "CHG-101",
+      "kind": "change",
+      "summary": "Qualify alternate supplier (Supplier B) for microcrystalline cellulose used in Metformin ER 500 mg tablets",
+      "status": "In review",
+      "source": "fixture",
+      "labels": ["kind-change", "ctype-supplier"]
+    },
+    {
+      "key": "SUP-1",
+      "kind": "supplier",
+      "summary": "Supplier A - current microcrystalline cellulose source",
+      "status": "Approved",
+      "source": "fixture"
+    },
+    {
+      "key": "SUP-2",
+      "kind": "supplier",
+      "summary": "Supplier B - proposed alternate microcrystalline cellulose source",
+      "status": "Proposed",
+      "source": "fixture"
+    },
+    {
+      "key": "QAG-1",
+      "kind": "quality-agreement",
+      "summary": "Quality Agreement - Supplier A",
+      "status": "Active",
+      "source": "fixture"
+    },
+    {
+      "key": "SOP-12",
+      "kind": "sop",
+      "summary": "SOP-12 Incoming Raw Material Sampling",
+      "status": "Effective",
+      "source": "fixture"
+    },
+    {
+      "key": "SOP-18",
+      "kind": "sop",
+      "summary": "SOP-18 Supplier Qualification",
+      "status": "Effective",
+      "source": "fixture"
+    },
+    {
+      "key": "SOP-31",
+      "kind": "sop",
+      "summary": "SOP-31 Blend Uniformity Testing",
+      "status": "Effective",
+      "source": "fixture"
+    },
+    {
+      "key": "EQ-4",
+      "kind": "equipment",
+      "summary": "Blender B-200",
+      "status": "Qualified",
+      "source": "fixture"
+    },
+    {
+      "key": "EQ-9",
+      "kind": "equipment",
+      "summary": "Dissolution Apparatus",
+      "status": "Qualified",
+      "source": "fixture"
+    },
+    {
+      "key": "VAL-7",
+      "kind": "validation",
+      "summary": "Process Validation PV-MET-ER",
+      "status": "Approved",
+      "source": "fixture"
+    },
+    {
+      "key": "STB-3",
+      "kind": "stability",
+      "summary": "Ongoing Stability Study MET-ER 500 mg",
+      "status": "In progress",
+      "source": "fixture"
+    },
+    {
+      "key": "REG-2",
+      "kind": "regulatory",
+      "summary": "ANDA annual report / variation filing assessment",
+      "status": "Open",
+      "source": "fixture"
+    },
+    {
+      "key": "TRN-5",
+      "kind": "training",
+      "summary": "QC incoming inspection team training record",
+      "status": "Current",
+      "source": "fixture"
+    },
+    {
+      "key": "TRN-6",
+      "kind": "training",
+      "summary": "Granulation operators training record",
+      "status": "Current",
+      "source": "fixture"
+    },
+    {
+      "key": "BR-2",
+      "kind": "batch-record",
+      "summary": "Master Batch Record MBR-MET-ER",
+      "status": "Effective",
+      "source": "fixture"
+    },
+    {
+      "key": "RSK-4",
+      "kind": "risk-assessment",
+      "summary": "Excipient supplier risk assessment",
+      "status": "Effective",
+      "source": "fixture"
+    },
+    {
+      "key": "CHG-077",
+      "kind": "change",
+      "summary": "Excipient supplier change - alternate lactose source",
+      "status": "Closed",
+      "source": "fixture",
+      "closedAt": "2025-06-12"
+    },
+    {
+      "key": "CAPA-14",
+      "kind": "capa",
+      "summary": "Particle size OOS after supplier change",
+      "status": "Closed",
+      "source": "fixture",
+      "closedAt": "2025-09-03"
+    },
+    {
+      "key": "DEV-22",
+      "kind": "deviation",
+      "summary": "Late CoA from Supplier A",
+      "status": "Open",
+      "source": "fixture"
+    }
+  ],
+  "edges": [
+    { "from": "CHG-101", "to": "SUP-1", "linkType": "relates to" },
+    { "from": "CHG-101", "to": "SUP-2", "linkType": "proposes" },
+    { "from": "CHG-101", "to": "QAG-1", "linkType": "affects" },
+    { "from": "CHG-101", "to": "SOP-12", "linkType": "affects" },
+    { "from": "CHG-101", "to": "SOP-18", "linkType": "affects" },
+    { "from": "CHG-101", "to": "SOP-31", "linkType": "affects" },
+    { "from": "CHG-101", "to": "EQ-4", "linkType": "uses" },
+    { "from": "CHG-101", "to": "EQ-9", "linkType": "uses" },
+    { "from": "CHG-101", "to": "VAL-7", "linkType": "affects" },
+    { "from": "CHG-101", "to": "STB-3", "linkType": "affects" },
+    { "from": "CHG-101", "to": "REG-2", "linkType": "affects" },
+    { "from": "CHG-101", "to": "TRN-5", "linkType": "requires" },
+    { "from": "CHG-101", "to": "TRN-6", "linkType": "requires" },
+    { "from": "CHG-101", "to": "BR-2", "linkType": "affects" },
+    { "from": "CHG-101", "to": "RSK-4", "linkType": "requires" },
+    { "from": "CHG-077", "to": "SUP-1", "linkType": "relates to" },
+    { "from": "CHG-077", "to": "SOP-12", "linkType": "affects" },
+    { "from": "CHG-077", "to": "SOP-18", "linkType": "affects" },
+    { "from": "CHG-077", "to": "SOP-31", "linkType": "affects" },
+    { "from": "CHG-077", "to": "VAL-7", "linkType": "affects" },
+    { "from": "CHG-077", "to": "CAPA-14", "linkType": "resulted in" },
+    { "from": "DEV-22", "to": "SUP-1", "linkType": "concerns" },
+    { "from": "DEV-22", "to": "SOP-12", "linkType": "concerns" }
+  ],
+  "assessments": [
+    {
+      "category": "risk",
+      "status": "impacted",
+      "rationale": "RSK-4 excipient supplier risk assessment must be reviewed for Supplier B material attributes and supply continuity.",
+      "owner": "QA Change Control",
+      "updatedBy": "demo-user",
+      "updatedAt": "2026-12-15T09:10:00.000Z"
+    },
+    {
+      "category": "documentation",
+      "status": "impacted",
+      "rationale": "SOP-12 incoming sampling, SOP-18 supplier qualification and SOP-31 blend uniformity all reference the current material source.",
+      "owner": "Quality Systems",
+      "updatedBy": "demo-user",
+      "updatedAt": "2026-12-15T09:20:00.000Z"
+    },
+    {
+      "category": "training",
+      "status": "impacted",
+      "rationale": "QC incoming inspection and granulation operators need training on Supplier B certificates and material handling.",
+      "owner": "Training Coordinator",
+      "updatedBy": "demo-user",
+      "updatedAt": "2026-12-15T09:30:00.000Z"
+    },
+    {
+      "category": "validation",
+      "status": "impacted",
+      "rationale": "PV-MET-ER includes material attributes. A revalidation assessment is required before commercial use of Supplier B material.",
+      "owner": "Validation Lead",
+      "updatedBy": "demo-user",
+      "updatedAt": "2026-12-15T09:40:00.000Z"
+    },
+    {
+      "category": "equipment",
+      "status": "not-impacted",
+      "rationale": "No equipment change is proposed. Blender B-200 and the dissolution apparatus remain qualified and unchanged.",
+      "owner": "Manufacturing Engineering",
+      "updatedBy": "demo-user",
+      "updatedAt": "2026-12-15T09:50:00.000Z"
+    },
+    {
+      "category": "supplier",
+      "status": "impacted",
+      "rationale": "Supplier B is proposed. QAG-1 covers Supplier A only and must be replaced or amended.",
+      "owner": "Supplier Quality",
+      "updatedBy": "demo-user",
+      "updatedAt": "2026-12-15T10:00:00.000Z"
+    },
+    {
+      "category": "batch-record",
+      "status": "impacted",
+      "rationale": "MBR-MET-ER lists Supplier A as the approved microcrystalline cellulose source.",
+      "owner": "Manufacturing Technical Services",
+      "updatedBy": "demo-user",
+      "updatedAt": "2026-12-15T10:10:00.000Z"
+    }
+  ]
+}

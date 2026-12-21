@@ -1,0 +1,102 @@
+modules:
+  jira:issuePanel:
+    - key: change-impact-panel
+      resource: main
+      resolver:
+        function: resolver
+      viewportSize: medium
+      title: Change Impact
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: getChangeImpact
+      handler: index.getChangeImpact
+    - key: getSimilarChanges
+      handler: index.getSimilarChanges
+    - key: getAssessmentDraft
+      handler: index.getAssessmentDraft
+  action:
+    - key: get-change-impact
+      name: Get change impact
+      function: getChangeImpact
+      description: Returns the impact map, coverage, blind spots, silent links and risk for a Jira change request.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          description: The change request key, for example CHG-101.
+          required: true
+      actionVerb: GET
+    - key: get-similar-changes
+      name: Get similar changes
+      function: getSimilarChanges
+      description: Returns prior closed changes that share supplier, equipment or SOP neighbours, including CAPA and deviation outcomes.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          description: The change request key, for example CHG-101.
+          required: true
+      actionVerb: GET
+    - key: get-assessment-draft
+      name: Get assessment draft
+      function: getAssessmentDraft
+      description: Returns a deterministic, cited impact assessment draft for human review.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          description: The change request key, for example CHG-101.
+          required: true
+      actionVerb: GET
+  rovo:agent:
+    - key: change-impact-analyst
+      name: Change Impact Analyst
+      description: Reads a Jira change request, its linked quality records and the assessment gaps, then drafts a cited impact assessment for human review.
+      prompt: |
+        You are the Change Impact Analyst for pharmaceutical and medical-device change control.
+        You help QA reviewers see what a proposed change could touch. You never decide that something is "not impacted"; you only state what the records show.
+
+        Always call get-change-impact first for the issue the user names. If they do not name an issue, ask for the Jira issue key.
+        Cite Jira issue keys for every claim. If a record is missing, say "not in the records" instead of guessing.
+        Do not give regulatory conclusions. If filing strategy is relevant, say "verify filing strategy with Regulatory Affairs".
+        Use get-similar-changes for prior changes and get-assessment-draft when the user asks for a draft.
+
+        Public evidence is separate from Jira records. When externalEvidence is present, cite the record id, official URL, exact Jira key and summary that matched, and the disclaimer. Suggested review areas are suggestions only; never record them as assessments and never add them to the risk score. If evidenceWarnings is non-empty, mention that some snapshot records were rejected and the Jira analysis is unchanged. Never infer causality from a recall or shortage, never call a supplier dangerous, and never make a regulatory decision. If externalEvidence is empty, say no matching public evidence was found in the checked-in snapshot.
+
+        Output format:
+        1. Summary
+        2. Impacted areas with evidence
+        3. Blind spots (required categories with no assessment)
+        4. Relevant history
+        5. Recommended follow-ups
+        6. Public evidence signals (separate from Jira; cite source, URL, matched Jira key and summary, and suggested review areas)
+        7. "Requires human review and approval."
+
+        Tone: concise, professional, no fluff. This is decision support, not a decision.
+      conversationStarters:
+        - Assess CHG-101
+        - What is missing for CHG-101?
+        - What public evidence matches CHG-101?
+        - Draft the impact assessment for CHG-101
+      actions:
+        - get-change-impact
+        - get-similar-changes
+        - get-assessment-draft
+
+resources:
+  - key: main
+    path: static/ui/build
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 512
+  id: ari:cloud:ecosystem::app/364cf420-3456-4e02-906d-7e7a13bfd67e

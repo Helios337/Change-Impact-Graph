@@ -1,0 +1,31 @@
+{
+  "name": "change-impact-graph",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rule-based change impact assessment inside Jira",
+  "engines": {
+    "node": ">=24.22.1 <25"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "build:ui": "npm --prefix static/ui run build",
+    "build": "npm run typecheck && npm run test && npm run build:ui",
+    "deploy": "npm run build:ui && forge deploy",
+    "lint": "forge lint",
+    "status": "bash scripts/status.sh",
+    "preview": "npm --prefix static/ui run dev",
+    "seed": "node seed/seed.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/kvs": "^2.1.5",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

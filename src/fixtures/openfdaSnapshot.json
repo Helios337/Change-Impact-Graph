@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "label": "Public FDA snapshot",
+    "source": "openFDA",
+    "retrievedAt": "2026-12-21",
+    "recordCount": 3,
+    "disclaimer": "Public evidence signal only; not a causal determination or regulatory conclusion.",
+    "notLive": true,
+    "note": "Curated snapshot of public openFDA records checked in for deterministic demo use. Not live production data.",
+    "generation": "See src/fixtures/OPENFDA.md for the exact openFDA queries used to select these records.",
+    "license": "https://open.fda.gov/license/"
+  },
+  "records": [
+    {
+      "id": "D-0350-2023",
+      "source": "openfda-recall",
+      "title": "Microcrystalline cellulose excipient recall (Avicel PH-102)",
+      "summary": "DuPont Nutrition USA recalled Avicel PH-102 microcrystalline cellulose bulk lots after out-of-specification conductivity results. Class III, terminated 2023-12-20.",
+      "url": "https://api.fda.gov/drug/enforcement.json?search=recall_number:%22D-0350-2023%22",
+      "publishedAt": "2023-03-08",
+      "relevance": "medium",
+      "matchTerms": {
+        "ingredient": ["microcrystalline cellulose"],
+        "company": ["DuPont Nutrition USA"],
+        "manufacturer": ["DuPont Nutrition USA"]
+      },
+      "suggestedCategories": ["supplier", "stability", "quality"],
+      "provenance": {
+        "source": "openFDA",
+        "endpoint": "https://api.fda.gov/drug/enforcement.json",
+        "query": "search=recall_number:\"D-0350-2023\"",
+        "retrievedAt": "2026-12-21"
+      },
+      "company": "DuPont Nutrition USA, Inc",
+      "status": "Terminated",
+      "classification": "Class III",
+      "reason": "Failed Impurities/Degradation Specifications: Out of specification results obtained for conductivity.",
+      "productDescription": "Avicel PH- 102 NF, Microcrystalline Cellulose, NF, Ph. Eur., Jp, Net Content/Gross Weight 20.0 KG / 21.1 KG bulk container, Manufactured by: DuPont Nutrition USA, Inc., 1301 Ogletown Road, Newark, DE 19711, USA. Headquarters: DuPont Nutrition Biosciences ApS, Langebrogade 1, Copenhagen, Denmark"
+    },
+    {
+      "id": "D-1331-2020",
+      "source": "openfda-recall",
+      "title": "Metformin ER 500 mg recall for NDMA impurity",
+      "summary": "Teva Pharmaceuticals USA recalled metformin hydrochloride extended-release 500 mg tablets after FDA analysis detected NDMA above the acceptable intake level. Class II, terminated 2024-04-12.",
+      "url": "https://api.fda.gov/drug/enforcement.json?search=recall_number:%22D-1331-2020%22",
+      "publishedAt": "2020-07-01",
+      "relevance": "medium",
+      "matchTerms": {
+        "product": ["metformin er 500 mg", "metformin hydrochloride extended release tablets"],
+        "ingredient": ["metformin hydrochloride", "metformin"]
+      },
+      "suggestedCategories": ["stability", "regulatory", "quality"],
+      "provenance": {
+        "source": "openFDA",
+        "endpoint": "https://api.fda.gov/drug/enforcement.json",
+        "query": "search=recall_number:\"D-1331-2020\"",
+        "retrievedAt": "2026-12-21"
+      },
+      "company": "Teva Pharmaceuticals USA",
+      "status": "Terminated",
+      "classification": "Class II",
+      "reason": "CGMP Deviations: FDA analysis detected N-Nitrosodimethylamine (NDMA) impurity above the acceptable intake level",
+      "productDescription": "Metformin Hydrochloride Extended - Release Tablets, USP, 500 mg, a) 100 (NDC 62037-571-01) and b) 1,000 (NDC 62037-571-10) count bottles, Rx Only, Manufactured by: Watson Pharma Private Limited, Verna, Salcette Goa, Distributed by: Actavis Pharma, Inc., Parsippany, NJ"
+    },
+    {
+      "id": "SHORTAGE-0378-6002-91",
+      "source": "openfda-shortage",
+      "title": "Metformin ER 500 mg supply discontinuation (Mylan)",
+      "summary": "Mylan Pharmaceuticals, a Viatris company, posted a discontinuation for metformin hydrochloride extended-release 500 mg tablets, citing a business decision. Status: To Be Discontinued.",
+      "url": "https://api.fda.gov/drug/shortages.json?search=package_ndc:%220378-6002-91%22",
+      "publishedAt": "2026-10-22",
+      "relevance": "medium",
+      "matchTerms": {
+        "product": ["metformin er 500 mg", "metformin hydrochloride extended release"],
+        "ingredient": ["metformin hydrochloride"]
+      },
+      "suggestedCategories": ["supplier", "regulatory"],
+      "provenance": {
+        "source": "openFDA",
+        "endpoint": "https://api.fda.gov/drug/shortages.json",
+        "query": "search=package_ndc:\"0378-6002-91\"",
+        "retrievedAt": "2026-12-21"
+      },
+      "company": "Mylan Pharmaceuticals Inc., a Viatris Company",
+      "status": "To Be Discontinued",
+      "reason": "A business decision was made was discontinue manufacture of the drug product.",
+      "productDescription": "Metformin Hydrochloride, Tablet, Extended Release, 500 mg (NDC 0378-6002-91)."
+    }
+  ]
+}
