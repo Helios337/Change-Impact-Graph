@@ -16,7 +16,7 @@ function edge(from: string, to: string): Edge {
   return { from, to, linkType: 'relates to' };
 }
 
-describe('buildImpactGraph', () => {
+describe('buildImpactGraph (REQ-001)', () => {
   it('handles cycles without looping forever', () => {
     const graph = buildImpactGraph({
       rootKey: 'A-1',

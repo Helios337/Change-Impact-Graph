@@ -10,6 +10,13 @@ export function compactAnalysis(analysis: Analysis) {
     change: analysis.change,
     coverage: analysis.coverage,
     risk: analysis.risk,
+    readiness: {
+      status: analysis.readiness.status,
+      headline: analysis.readiness.headline,
+      failing: analysis.readiness.checks
+        .filter((check) => !check.passed)
+        .map((check) => ({ severity: check.severity, label: check.label, detail: check.detail })),
+    },
     requiredCategories: analysis.requiredCategories,
     gaps: analysis.blindSpots.map((gap) => ({
       category: gap.category,

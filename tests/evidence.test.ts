@@ -55,7 +55,7 @@ function rootNode(overrides: Partial<GraphNode> = {}): GraphNode {
   };
 }
 
-describe('public evidence matching', () => {
+describe('public evidence matching (REQ-007)', () => {
   it('matches an exact ingredient phrase and reports the Jira context', () => {
     const [match] = matchEvidence({
       change,
@@ -355,7 +355,7 @@ describe('public evidence matching', () => {
   });
 });
 
-describe('evidence validation and snapshots', () => {
+describe('evidence validation and snapshots (REQ-007)', () => {
   it('accepts the checked-in records with provenance and official URLs', () => {
     const snapshot = getEvidenceSnapshot();
     expect(snapshot.warnings).toEqual([]);
@@ -425,7 +425,7 @@ describe('evidence validation and snapshots', () => {
   });
 });
 
-describe('evidence in the analysis', () => {
+describe('evidence in the analysis (REQ-007, REQ-015)', () => {
   it('does not change the core risk score when evidence matches', () => {
     const withoutEvidence = analyzeScenario({
       rootKey: 'CHG-101',

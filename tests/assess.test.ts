@@ -12,7 +12,7 @@ const stability: Assessment = {
   updatedAt: '2026-12-21T00:00:00.000Z',
 };
 
-describe('assessment updates', () => {
+describe('assessment updates (REQ-004, REQ-006)', () => {
   it('adds a new category without dropping the rest', () => {
     const demo = getDemoAnalysis();
     const merged = mergeAssessments(demo.assessments, [stability]);

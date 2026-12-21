@@ -1,13 +1,15 @@
 # Judge instructions
 
-**Change Impact Graph** is a Jira issue panel for pharmaceutical and medical-device change control. It shows what a proposed change could touch, which required impact categories are still unassessed, and what happened in similar prior changes.
+**Change Impact Graph** brings pharmaceutical and medical-device change control into Jira.
+The issue panel shows what a proposed change could touch, which required impact categories are still unassessed, what happened in similar prior changes, and whether the change is ready for approval review.
+The portfolio page shows every open change at once: which are blocked, which gaps repeat, and which records several changes touch at the same time.
 
 **Decision support only.** A qualified human reviews and approves every assessment. This is not 21 CFR Part 11 compliant or GxP validated. All Jira demo records are synthetic. Do not use real patient or production data. Public FDA records are signals for human review, not proof of causality.
 
 ## Prerequisites
 
 - A Jira Cloud site.
-- Rovo is optional and only needed to try the **Change Impact Analyst** agent. The panel is fully usable without Rovo.
+- Rovo is optional and only needed to try the **Change Impact Analyst** agent. The panel and the portfolio page are fully usable without Rovo.
 
 ## Install
 
@@ -32,19 +34,35 @@ This is the fastest path and works on any Jira site, including an empty one.
 1. Open any Jira issue.
 2. Find the **Change Impact** panel. If you do not see it, open the **Apps** menu on the issue.
 3. The panel starts in **Demo data** mode and shows the synthetic CHG-101 supplier change.
-4. Check the expected result:
+4. Check the readiness card at the top:
+   - `Not ready for approval`, `1/5` gates pass.
+   - Blockers: coverage (Stability, Regulatory, Labeling) and silent links (`STB-3`, `REG-2`).
+   - Warnings: open deviation `DEV-22` and prior change `CHG-077`.
+5. Check the rest of the panel:
    - `7/10` required categories covered.
    - `High risk` with score `51`.
-   - Blind spots: Stability (`STB-3`), Regulatory (`REG-2`), Labeling (no linked record).
-   - Prior change `CHG-077` with outcome `CAPA-14` (particle size OOS).
-   - Public evidence: three checked-in openFDA signals match the product or material. One is a microcrystalline cellulose excipient recall, one is a metformin ER recall, and one is a metformin ER shortage notice. Each shows the exact Jira key and summary that matched, plus suggested review areas. The snapshot is not live data and does not change the risk score.
-5. Click **Assess** on Stability. Choose **Impacted**, add a rationale, and save.
-6. The coverage changes to `8/10`, the risk changes to `Medium`, and the Stability blind spot disappears.
-7. Click **Copy assessment draft** to see the deterministic, cited draft, including public evidence citations and disclaimers.
+   - **Overview** tab: the impact map and the blind spots Stability (`STB-3`), Regulatory (`REG-2`), Labeling (no linked record). Click a node to open its details.
+   - **History** tab: prior change `CHG-077` with outcome `CAPA-14` (particle size OOS).
+   - **Evidence** tab: three checked-in openFDA signals match the product or material. One is a microcrystalline cellulose excipient recall, one is a metformin ER recall, and one is a metformin ER shortage notice. Each shows the exact Jira key and summary that matched, plus suggested review areas. The snapshot is not live data and does not change the risk score.
+6. Click **Assess** on Stability. Choose **Impacted**, add a rationale, and save.
+7. The coverage changes to `8/10`, the risk changes to `Medium 37`, the Stability blind spot disappears, and the readiness gates stop listing `STB-3`.
+8. Click **Copy assessment draft** to see the deterministic, cited draft, including public evidence citations and disclaimers.
 
 The demo banner says `Synthetic data`. That is intentional.
 
-## Path B: live Jira data
+## Path B: the portfolio page
+
+1. Click **Portfolio** in the panel banner, or open **Apps > Change Impact Portfolio** in the Jira header.
+2. With no live change requests on the site, the page shows the labelled demo portfolio of six changes.
+3. Check the expected result:
+   - Tiles: `6` open changes, `3` not ready, `1` needs attention, `2` ready for review, `82%` average coverage, `7` collisions.
+   - **Approval queue**: `CHG-102`, `CHG-101` and `CHG-105` first (not ready), then `CHG-103`, then `CHG-104` and `CHG-106`.
+   - **Impact coverage heatmap**: every cell has an icon and a label. CHG-101 shows a silent link for Stability and a gap for Labeling.
+   - **Change collisions**: `BR-2` is changed by `CHG-101`, `CHG-102` and `CHG-103`. Six more records are shared by two changes.
+   - **Systemic gaps**: Training and Regulatory are each missing in two changes.
+4. Switch Jira to dark mode. The panel and the page follow the theme.
+
+## Path C: live Jira data
 
 Use this to show the panel reading real Jira links. It requires write access to one project.
 
@@ -54,7 +72,8 @@ Use this to show the panel reading real Jira links. It requires write access to 
 4. In the panel, click **Use live data**.
 5. The panel now reads the issue and its links as the signed-in user. The graph is capped at depth 3 and 150 issues.
 6. Record assessments. They are saved per change in Forge KVS.
-7. Click **Create follow-up tasks** to create one task per unassessed required category. The button deduplicates by label `cig-followup-<changeKey>-<category>`.
+7. Click **Create N follow-up tasks** and confirm to create one task per unassessed required category. The button deduplicates by label `cig-followup-<changeKey>-<category>`.
+8. Open the portfolio page and click **Use live data**. It lists up to 20 open `kind-change` issues, analysed as the signed-in user.
 
 If an issue is not labelled `kind-change`, the panel stays in demo mode and explains why.
 
@@ -66,38 +85,41 @@ If your site has Rovo:
 2. Choose the **Change Impact Analyst** agent.
 3. Ask: `Assess CHG-101`.
 4. The agent calls `get-change-impact`, `get-similar-changes` and `get-assessment-draft` as needed.
-5. Expected: a cited draft with summary, impacted areas, blind spots, history, follow-ups, public evidence signals with official URLs and matched Jira context, and the line `Requires human review and approval.`
+5. Expected: the readiness verdict first, then a cited draft with summary, impacted areas, blind spots, history, follow-ups, public evidence signals with official URLs and matched Jira context, and the line `Requires human review and approval.`
 
 The agent never decides that something is not impacted, never invents records, and refuses regulatory conclusions. It points filing questions to Regulatory Affairs. Public evidence is cited separately from Jira records, with the exact Jira key and summary that matched, the disclaimer `Public evidence signal only; not a causal determination or regulatory conclusion.`, and suggested review areas marked as suggestions only. If the snapshot has no match, the agent says so instead of guessing. If snapshot validation rejects a record, the agent mentions the warning and that the Jira analysis is unchanged.
+
+6. Ask: `Which open changes are blocked, and what collides?`
+7. The agent calls `get-portfolio-overview` and answers with the blocked changes, the collisions and the systemic gaps.
 
 If Rovo is not available on your site, the panel still works. The agent is an optional drafting layer.
 
 ## How it works
 
 ```text
-Jira issue
-  └─ jira:issuePanel (Custom UI React)
-       └─ Forge resolver (Node)
-            ├─ src/engine       pure TypeScript: graph, rules, history, risk, draft, evidence matching
+Jira issue / Apps menu
+  └─ jira:issuePanel + jira:globalPage (one Custom UI React bundle)
+       └─ Forge resolvers (Node), every input validated
+            ├─ src/engine       pure TypeScript: graph, rules, readiness, portfolio, history, risk, draft, evidence matching
+            ├─ src/forge/portfolio one JQL list query, capped concurrent analysis
             ├─ src/forge/jira   batched JQL traversal as the user
             ├─ src/forge/evidence checked-in openFDA snapshot loader
             ├─ src/forge/store  Forge KVS assessments
             └─ src/forge/tasks  follow-up issue creation with dedupe
-  └─ Rovo agent -> GET actions -> the same engine
+  └─ Rovo agent -> four GET actions -> the same engine
 ```
 
-- Facts and numbers are rule-based. No LLM decides impact.
+- Facts and numbers are rule-based. No LLM decides impact or readiness.
 - Rovo only drafts prose from the engine output, with issue-key citations.
 - The required-category matrix is one editable file: `src/engine/categories.ts`.
 - Public evidence comes from `src/fixtures/openfdaSnapshot.json`, retrieved 2026-12-21. It is a curated snapshot, not a live API call. Matching is explicit phrase matching with conservative aliases and a confidence level. Each result records the exact Jira key and summary that matched. Suggestions are display-only. Evidence never changes the risk score. Malformed records are rejected with visible warnings.
 
 ## Known limitations
 
-- The panel is a Jira issue panel. It is not a full eQMS, document-control system, or e-signature product.
-- The live graph is depth 3 and capped at 150 issues.
+- This is a Jira app. It is not a full eQMS, document-control system, or e-signature product.
+- The live graph is depth 3 and capped at 150 issues. The live portfolio analyses up to 20 open changes.
 - Confluence enrichment and Teamwork Graph are not implemented.
 - Public evidence is a checked-in openFDA snapshot retrieved 2026-12-21, not a live feed. It can be stale or incomplete. It is a review prompt, not a causal or regulatory conclusion.
-- No dark theme.
 - The app is not 21 CFR Part 11 compliant or GxP validated. Customers validate their own use.
 - The Jira demo uses fictional suppliers and a generic drug name. Public evidence records are real public FDA records and include company names. No patient or production data is used.
 
@@ -106,6 +128,7 @@ Jira issue
 | Symptom | What to do |
 |---|---|
 | Panel is missing | Open the **Apps** menu on the issue. Confirm the app is installed in Jira. Refresh. |
+| Portfolio is missing from **Apps** | Refresh Jira. New deploys reach existing installs automatically, so the entry appears once the latest version is live. |
 | Panel says `Impact map unavailable` | The resolver failed. If you have Forge CLI access, run `forge logs -e development`. |
 | Live mode says the issue is not a change | Add the `kind-change` and `ctype-<type>` labels, or use demo mode. |
 | Rovo agent is missing | Rovo may not be enabled on the site. The panel does not depend on it. |

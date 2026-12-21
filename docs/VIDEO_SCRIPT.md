@@ -1,92 +1,119 @@
-# Demo video script (target 4:30)
+# Demo video script (target 4:45)
 
-Record at 1280x720 or larger. Use the Jira site with the app installed. Keep the browser zoom around 100% so the panel text is readable. No third-party logos, no copyrighted music.
+Record at 1280x720 or larger.
+Use the Jira site with the app installed.
+Keep the browser zoom around 100% so the panel text is readable.
+No third-party logos, no copyrighted music.
 
-## 0:00 - 0:25 Problem
+## 0:00 - 0:20 Problem
 
 **On screen:** A Jira issue list or a simple title card.
 
 **Narration:**
 
-"In pharma change control, one supplier change can touch validation, stability, labeling, regulatory filings, training, and the batch record. Today QA rebuilds that list from memory and spreadsheets. The impact nobody assessed shows up later as a deviation or a CAPA."
+"In pharma change control, one supplier change can touch validation, stability, labeling, regulatory filings, training and the batch record.
+Today QA rebuilds that list from memory and spreadsheets.
+The impact nobody assessed shows up later as a deviation or a CAPA."
 
-## 0:25 - 1:00 Open the change
+## 0:20 - 0:55 Open the change and its readiness
 
-**On screen:** Open the change request. The Change Impact panel appears.
-
-**Narration:**
-
-"This is a supplier change for a generic Metformin ER product. The panel reads the change and its linked records, then groups them by impact category. Seven of ten required categories are covered. Risk is high. Three areas are still open."
-
-Point at the map:
-
-"The map is deterministic, not a force graph. Covered records are green. Linked but unassessed records are amber diamonds. A blind spot with no linked record is a dashed circle."
-
-## 1:00 - 1:55 Blind spots and history
-
-**On screen:** Scroll to Blind spots. Then Prior changes.
+**On screen:** Open the change request. The Change Impact panel appears. Hold on the readiness card.
 
 **Narration:**
 
-"Stability and regulatory have linked records, but nobody assessed them. Labeling has no linked record at all. Those are the blind spots. The tool does not decide impact; it shows what the records do and do not contain."
+"This is a supplier change for a generic Metformin ER product.
+The first thing the panel answers is the question QA actually asks: is this ready for approval review?
+Not yet. One of five gates passes.
+Two blockers: three required areas have no assessment, and two linked records nobody looked at.
+Two warnings: an open deviation on the supplier, and a similar change that ended in a CAPA.
+Every gate names the exact records, so the reviewer knows what to do next."
 
-Point at CHG-077:
+## 0:55 - 1:35 Map and blind spots
 
-"The last similar supplier change shares five records with this one. It ended in CAPA-14, a particle size OOS after the supplier change. That is the evidence a reviewer needs before approving this change."
-
-## 1:55 - 2:25 Public evidence, kept separate
-
-**On screen:** Scroll to **External evidence**.
+**On screen:** The Overview tab: the map, then the blind spot list.
 
 **Narration:**
 
-"The panel also shows public FDA signals from a checked-in snapshot. This excipient recall names microcrystalline cellulose. This metformin ER recall and this shortage notice match the product. Each one shows the record ID, the official URL, why it matched, and a confidence level. They are deliberately separate from the Jira risk score. A public recall is not proof that this change will cause the same outcome."
+"Below it, the change and its linked records, grouped by impact category.
+Seven of ten required categories are covered. Risk is high, score 51, and the formula is published.
+The map is deterministic, not a force graph.
+Covered records are green. Linked but unassessed records are amber diamonds. A blind spot with no linked record is a dashed circle.
+Stability and regulatory have linked records, but nobody assessed them. Labeling has no linked record at all.
+The tool does not decide impact; it shows what the records do and do not contain."
 
-## 2:25 - 3:05 Record assessments
+## 1:35 - 2:00 History and public evidence
+
+**On screen:** History tab, point at CHG-077. Then the Evidence tab.
+
+**Narration:**
+
+"The last similar supplier change shares five records with this one. It ended in CAPA-14, a particle size OOS.
+The Evidence tab shows public FDA signals from a checked-in snapshot: an excipient recall for microcrystalline cellulose, and a recall and a shortage notice for metformin ER.
+Each shows the record, the official URL and why it matched.
+They are deliberately separate from the risk score. A public recall is a signal for review, not proof."
+
+## 2:00 - 2:30 Record an assessment
 
 **On screen:** Click Assess on Stability. Choose Impacted. Type a rationale. Save.
 
 **Narration:**
 
-"I record the stability assessment with a rationale. Coverage moves from seven of ten to eight of ten, and risk drops from high to medium. The map and the blind-spot list update immediately. The assessment is stored in Forge KVS for this change."
+"I record the stability assessment with a rationale.
+Coverage moves to eight of ten, risk drops to medium, and the readiness gates update at once: STB-3 is no longer listed.
+The assessment is stored in Forge storage for this change."
 
-Repeat quickly for Regulatory, or stop at one to save time.
+## 2:30 - 3:30 The portfolio
 
-## 3:05 - 3:50 Rovo draft and follow-ups
-
-**On screen:** Click Copy assessment draft, paste into a scratch area briefly. Then show the Rovo agent if available.
-
-**Narration:**
-
-"The deterministic draft cites every issue key. It lists impacted areas, blind spots, history, public evidence with official URLs, and follow-ups. It ends with 'Requires human review and approval.'"
-
-If Rovo is available:
-
-"Rovo's Change Impact Analyst calls the same engine through GET actions. It can explain the gaps, cite the public evidence, and rewrite the draft, but it cannot change the facts or turn a public recall into a causal claim."
-
-Show the follow-up task button:
-
-"Create follow-up tasks turns the remaining gaps into linked Jira tasks. The labels deduplicate, so clicking twice does not create duplicates."
-
-## 3:50 - 4:15 How it works and safety
-
-**On screen:** Architecture diagram or the README architecture block.
+**On screen:** Click Portfolio in the panel banner. The portfolio page opens. Move through the tiles, the queue, the heatmap, then collisions.
 
 **Narration:**
 
-"The app is a Forge issue panel with a Node resolver. Jira links are fetched in batches as the signed-in user, capped at depth three and 150 issues. The category matrix, coverage, similarity and risk score are pure TypeScript with unit tests. Public evidence is a checked-in openFDA snapshot, so the demo never depends on an external API. Rovo is optional drafting. No external server, no external database."
+"One change is half the picture. A QA manager owns all of them.
+The portfolio page lives in the Jira Apps menu.
+Six open changes: three not ready, one needs attention, two ready for review.
+The approval queue puts the blocked ones first, then sorts by risk.
+The heatmap shows every change against every impact category. Every cell carries an icon and a label, not just a colour.
+And this is the part no spreadsheet shows: collisions.
+The batch record BR-2 is being changed by three open changes at the same time. Six more records are shared by two.
+Those changes should be assessed together, or one approval quietly invalidates another.
+Systemic gaps show which areas are missing across changes. Here, training and regulatory, twice each. That is a process problem, not a one-off."
+
+## 3:30 - 4:05 Rovo and follow-ups
+
+**On screen:** Rovo chat with the Change Impact Analyst. Then back to the panel and the follow-up button.
+
+**Narration:**
+
+"Rovo's Change Impact Analyst calls the same engine through four GET actions.
+Ask whether CHG-101 is ready and it leads with the readiness verdict and a cited draft.
+Ask which open changes are blocked and what collides, and it answers from the portfolio.
+It cannot change the facts, cannot mark anything as not impacted, and ends with 'Requires human review and approval.'
+Back in the panel, one click turns the remaining gaps into linked Jira tasks, deduplicated by label."
+
+## 4:05 - 4:30 How it works and safety
+
+**On screen:** The README architecture block, then switch Jira to dark mode for a second.
+
+**Narration:**
+
+"It is a Forge app: an issue panel and a global page from one Custom UI bundle, five Node functions and a Rovo agent.
+Jira links are fetched in batches as the signed-in user. Coverage, risk, readiness and the portfolio are pure TypeScript with 74 tests.
+It uses Atlassian design tokens, so it follows Jira's dark mode.
+No external server, no external database."
 
 Safety card:
 
-"Decision support only. Not 21 CFR Part 11 compliant or GxP validated. Synthetic Jira demo data. Public evidence is real public FDA data, shown as a signal for review, not a causal or regulatory conclusion. A qualified human approves every assessment."
+"Decision support only. Not 21 CFR Part 11 compliant or GxP validated. Synthetic Jira demo data.
+A qualified human must review and approve every assessment."
 
-## 4:15 - 4:30 Close
+## 4:30 - 4:45 Close
 
-**On screen:** The panel with the updated coverage.
+**On screen:** The portfolio page.
 
 **Narration:**
 
-"Change Impact Graph gives QA the whole impact picture inside the Jira issue, makes the blind spots visible, and keeps the human in control. Thanks for watching."
+"Change Impact Graph shows QA what each change touches, whether it is ready for approval review, and where changes collide, all inside Jira, with the human in control.
+Thanks for watching."
 
 ## Recording checklist
 

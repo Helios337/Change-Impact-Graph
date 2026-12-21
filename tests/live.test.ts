@@ -93,7 +93,7 @@ beforeEach(() => {
   });
 });
 
-describe('live Jira traversal', () => {
+describe('live Jira traversal (REQ-001, REQ-005)', () => {
   it('fetches the root, batches links, groups records and finds history', async () => {
     const analysis = await getLiveAnalysis('CHG-101', []);
     expect(analysis.mode).toBe('live');

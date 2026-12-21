@@ -232,6 +232,36 @@ export type EvidenceSnapshotMeta = {
   disclaimer: string;
 };
 
+export type ReadinessStatus = 'ready' | 'attention' | 'blocked';
+
+export type ReadinessCheckId =
+  | 'coverage'
+  | 'silent-links'
+  | 'open-deviations'
+  | 'history'
+  | 'visibility';
+
+/**
+ * One gate on the way to QA approval review. A failing blocker makes the
+ * change "blocked"; a failing warning only asks for attention.
+ */
+export type ReadinessCheck = {
+  id: ReadinessCheckId;
+  label: string;
+  severity: 'blocker' | 'warning';
+  passed: boolean;
+  detail: string;
+  keys: string[];
+};
+
+export type Readiness = {
+  status: ReadinessStatus;
+  headline: string;
+  passed: number;
+  total: number;
+  checks: ReadinessCheck[];
+};
+
 export type Analysis = {
   mode: 'demo' | 'live';
   change: ChangeSummary;
@@ -247,6 +277,7 @@ export type Analysis = {
   silentLinks: BlindSpot[];
   history: SimilarChange[];
   risk: RiskAssessment;
+  readiness: Readiness;
   assessments: Assessment[];
   notes: string[];
   externalEvidence?: ExternalEvidence[];

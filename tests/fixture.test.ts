@@ -13,7 +13,7 @@ const analysis = analyzeScenario({
   maxDepth: 3,
 });
 
-describe('CHG-101 fixture', () => {
+describe('CHG-101 fixture (REQ-002, REQ-003, REQ-005, REQ-006, REQ-016)', () => {
   it('has the expected required-category matrix for a supplier change', () => {
     expect(analysis.requiredCategories).toEqual([
       'risk',
@@ -78,7 +78,7 @@ describe('CHG-101 fixture', () => {
   });
 });
 
-describe('coverage rules', () => {
+describe('coverage rules (REQ-002, REQ-004)', () => {
   it('counts impacted and reasoned not-impacted as covered', () => {
     expect(
       isCovered({

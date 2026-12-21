@@ -7,11 +7,11 @@ Deadline: **Dec 22, 2026, 12:00 pm PST**. Internal freeze: 12 hours earlier.
 - **Project name:** Change Impact Graph
 - **Category:** Apps for Specialized Industries (healthcare, pharma, life sciences)
 - **Bonus:** Best Agents (Rovo)
-- **Short description:** Open a Jira change request and see every record it could touch, which required impact areas nobody assessed, and what went wrong in similar prior changes.
+- **Short description:** Open a Jira change request and see every record it could touch, which required impact areas nobody assessed, and whether it is ready for approval review; then see every open change on one portfolio page, blocked first, with the records they collide on.
 - **Installation link:** in `docs/JUDGES.md` and `docs/DEVPOST.md`.
 - **Video:** public YouTube link, under 5:00. Use `docs/VIDEO_SCRIPT.md`.
 - **Source:** repository link, if public.
-- **Technology requirement:** Forge app with a `jira:issuePanel` module, Forge functions, Jira REST, Forge KVS, and a `rovo:agent` with three GET actions.
+- **Technology requirement:** Forge app with a `jira:issuePanel` and a `jira:globalPage`, Forge functions, Jira REST, Forge KVS, and a `rovo:agent` with four GET actions.
 - **Built during the submission period:** yes, this repository was created for Codegeist 2026.
 
 Use `docs/DEVPOST.md` as the long description. It covers the problem, user, solution, Forge usage, rule-based vs AI, safety, category and bonus.
@@ -19,14 +19,16 @@ Use `docs/DEVPOST.md` as the long description. It covers the problem, user, solu
 ## Before submitting
 
 - [ ] `npm run status` is all green.
-- [ ] `npm test` passes: 49 tests.
+- [ ] `npm run check` passes: typecheck, 74 tests and the UI build.
 - [ ] `forge lint` is clean.
 - [ ] Development deploy is current.
 - [ ] Production deploy is current.
 - [ ] Install link works in a logged-out browser.
 - [ ] Install link works on a second clean Jira site.
 - [ ] Panel appears on an issue in the clean site without setup.
-- [ ] Demo assessment save works in the clean site.
+- [ ] Demo assessment save works in the clean site, and the readiness card updates.
+- [ ] **Apps > Change Impact Portfolio** opens and shows the demo portfolio.
+- [ ] Panel and portfolio look right in Jira dark mode.
 - [ ] Rovo agent appears if the clean site has Rovo.
 - [ ] `docs/JUDGES.md` matches the real UI and link.
 - [ ] Video is public, under 5:00, no third-party logos or copyrighted music.
@@ -41,8 +43,8 @@ Use `docs/DEVPOST.md` as the long description. It covers the problem, user, solu
 - Live traversal is depth 3 and capped at 150 issues.
 - Public evidence is a checked-in openFDA snapshot retrieved 2026-12-21, not a live feed. It is a review prompt, not a causal or regulatory conclusion.
 - Confluence enrichment and Teamwork Graph are not implemented.
-- No dark theme.
-- The app is a Jira issue panel, not a full eQMS or e-signature product.
+- The live portfolio analyses up to 20 open changes.
+- The app is a Jira app, not a full eQMS or e-signature product.
 
 ## If the install link expires
 

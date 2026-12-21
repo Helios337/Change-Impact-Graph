@@ -1,4 +1,5 @@
 import { EVIDENCE_DISCLAIMER, EVIDENCE_SOURCE_LABEL, EVIDENCE_SUGGESTION_LABEL } from './evidence';
+import { READINESS_LABEL } from './readiness';
 import type { Analysis } from './types';
 
 /**
@@ -18,6 +19,14 @@ export function buildAssessmentDraft(analysis: Analysis): string {
     `Coverage: ${coverage.covered}/${coverage.total} required categories (${coverage.percent}%)`,
   );
   lines.push(`Risk: ${risk.band} (${risk.score}/100)`);
+  lines.push(`Readiness: ${READINESS_LABEL[analysis.readiness.status]} - ${analysis.readiness.headline}`);
+  lines.push('');
+
+  lines.push('## Approval readiness gates');
+  for (const check of analysis.readiness.checks) {
+    const mark = check.passed ? 'PASS' : check.severity === 'blocker' ? 'BLOCKER' : 'WARNING';
+    lines.push(`- [${mark}] ${check.label}: ${check.detail}`);
+  }
   lines.push('');
 
   lines.push('## Impacted areas');

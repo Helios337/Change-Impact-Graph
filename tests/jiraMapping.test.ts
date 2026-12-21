@@ -23,7 +23,7 @@ const issue: JiraIssue = {
   },
 };
 
-describe('jira mapping', () => {
+describe('jira mapping (REQ-001)', () => {
   it('maps labels, status and resolution date to a graph node', () => {
     const node = issueToNode(issue);
     expect(node).toMatchObject({

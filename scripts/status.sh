@@ -78,9 +78,15 @@ else
 fi
 
 if npm run typecheck --silent >"$typecheck_log" 2>&1; then
-  ok "TypeScript clean"
+  ok "Backend TypeScript clean"
 else
-  bad "TypeScript errors - see $typecheck_log"
+  bad "Backend TypeScript errors - see $typecheck_log"
+fi
+
+if npm run typecheck:ui --silent >>"$typecheck_log" 2>&1; then
+  ok "UI TypeScript clean"
+else
+  bad "UI TypeScript errors - see $typecheck_log"
 fi
 
 if command -v forge >/dev/null 2>&1; then

@@ -1,7 +1,9 @@
 import demo from '@fixtures/demoGraph.json';
 import snapshot from '@fixtures/openfdaSnapshot.json';
 import { analyzeScenario } from '@engine/analyze';
+import { buildPortfolio, type Portfolio } from '@engine/portfolio';
 import type { Analysis, Assessment, ChangeType, Edge, GraphNode } from '@engine/types';
+import { getDemoPortfolioAnalyses } from '../../../src/forge/demo';
 import { normalizeEvidenceSnapshot } from '../../../src/forge/evidence';
 
 /**
@@ -29,4 +31,11 @@ export const previewAnalysis: Analysis = analyzeScenario({
       ? 'Public FDA evidence is a checked-in snapshot, not live data.'
       : 'Public evidence is disabled for this preview.',
   ],
+});
+
+/** Local preview of the portfolio global page (?preview=1&view=portfolio). */
+export const previewPortfolio: Portfolio = buildPortfolio({
+  mode: 'demo',
+  analyses: getDemoPortfolioAnalyses(evidence),
+  notes: ['Local preview of the synthetic portfolio.'],
 });

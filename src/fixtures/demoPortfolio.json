@@ -1,0 +1,702 @@
+{
+  "_comment": "Synthetic in-flight change requests for the portfolio demo. CHG-101 comes from demoGraph.json. Shared record keys match demoGraph.json so cross-change collisions are real.",
+  "changes": [
+    {
+      "rootKey": "CHG-102",
+      "changeType": "equipment",
+      "nodes": [
+        {
+          "key": "CHG-102",
+          "kind": "change",
+          "summary": "Replace tablet press TP-3 with high-speed press TP-5 on the Metformin ER line",
+          "status": "In review",
+          "source": "fixture",
+          "labels": [
+            "kind-change",
+            "ctype-equipment"
+          ]
+        },
+        {
+          "key": "EQ-12",
+          "kind": "equipment",
+          "summary": "Tablet press TP-5 (high speed)",
+          "status": "Installed",
+          "source": "fixture"
+        },
+        {
+          "key": "SOP-31",
+          "kind": "sop",
+          "summary": "SOP-31 Blend Uniformity Testing",
+          "status": "Effective",
+          "source": "fixture"
+        },
+        {
+          "key": "BR-2",
+          "kind": "batch-record",
+          "summary": "Master Batch Record MBR-MET-ER",
+          "status": "Effective",
+          "source": "fixture"
+        },
+        {
+          "key": "TRN-6",
+          "kind": "training",
+          "summary": "Granulation operators training record",
+          "status": "Current",
+          "source": "fixture"
+        },
+        {
+          "key": "VAL-12",
+          "kind": "validation",
+          "summary": "Equipment qualification IQ/OQ/PQ - tablet press TP-5",
+          "status": "In progress",
+          "source": "fixture"
+        },
+        {
+          "key": "RSK-9",
+          "kind": "risk-assessment",
+          "summary": "Tablet press replacement risk assessment",
+          "status": "Draft",
+          "source": "fixture"
+        },
+        {
+          "key": "DEV-35",
+          "kind": "deviation",
+          "summary": "Tablet weight variation during TP-5 trial run",
+          "status": "Open",
+          "source": "fixture"
+        },
+        {
+          "key": "CHG-058",
+          "kind": "change",
+          "summary": "Replace film coating pan CP-2 on the Metformin ER line",
+          "status": "Closed",
+          "source": "fixture",
+          "closedAt": "2025-03-20"
+        },
+        {
+          "key": "DEV-19",
+          "kind": "deviation",
+          "summary": "Coating defects on first three batches after equipment swap",
+          "status": "Closed",
+          "source": "fixture",
+          "closedAt": "2025-05-02"
+        }
+      ],
+      "edges": [
+        {
+          "from": "CHG-102",
+          "to": "EQ-12",
+          "linkType": "introduces"
+        },
+        {
+          "from": "CHG-102",
+          "to": "SOP-31",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-102",
+          "to": "BR-2",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-102",
+          "to": "VAL-12",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-102",
+          "to": "TRN-6",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-102",
+          "to": "RSK-9",
+          "linkType": "requires"
+        },
+        {
+          "from": "DEV-35",
+          "to": "EQ-12",
+          "linkType": "concerns"
+        },
+        {
+          "from": "CHG-058",
+          "to": "SOP-31",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-058",
+          "to": "BR-2",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-058",
+          "to": "TRN-6",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-058",
+          "to": "DEV-19",
+          "linkType": "resulted in"
+        }
+      ],
+      "assessments": [
+        {
+          "category": "risk",
+          "status": "impacted",
+          "rationale": "RSK-9 covers press speed, punch tooling and weight control for TP-5.",
+          "owner": "QA Change Control",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-16T10:00:00.000Z"
+        },
+        {
+          "category": "documentation",
+          "status": "impacted",
+          "rationale": "SOP-31 blend uniformity sampling points change with the new press feeder.",
+          "owner": "Quality Systems",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-16T10:20:00.000Z"
+        },
+        {
+          "category": "validation",
+          "status": "impacted",
+          "rationale": "VAL-12 IQ/OQ/PQ must complete before commercial use of TP-5.",
+          "owner": "Validation",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-16T11:00:00.000Z"
+        },
+        {
+          "category": "equipment",
+          "status": "impacted",
+          "rationale": "TP-5 replaces TP-3; TP-3 is retired after PQ.",
+          "owner": "Engineering",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-16T11:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "rootKey": "CHG-103",
+      "changeType": "process",
+      "nodes": [
+        {
+          "key": "CHG-103",
+          "kind": "change",
+          "summary": "Raise granulation drying endpoint from 60 C to 65 C to reduce LOD failures",
+          "status": "In review",
+          "source": "fixture",
+          "labels": [
+            "kind-change",
+            "ctype-process"
+          ]
+        },
+        {
+          "key": "VAL-7",
+          "kind": "validation",
+          "summary": "Process Validation PV-MET-ER",
+          "status": "Approved",
+          "source": "fixture"
+        },
+        {
+          "key": "STB-3",
+          "kind": "stability",
+          "summary": "Ongoing Stability Study MET-ER 500 mg",
+          "status": "In progress",
+          "source": "fixture"
+        },
+        {
+          "key": "BR-2",
+          "kind": "batch-record",
+          "summary": "Master Batch Record MBR-MET-ER",
+          "status": "Effective",
+          "source": "fixture"
+        },
+        {
+          "key": "TRN-6",
+          "kind": "training",
+          "summary": "Granulation operators training record",
+          "status": "Current",
+          "source": "fixture"
+        },
+        {
+          "key": "REG-2",
+          "kind": "regulatory",
+          "summary": "ANDA annual report / variation filing assessment",
+          "status": "Open",
+          "source": "fixture"
+        },
+        {
+          "key": "SOP-40",
+          "kind": "sop",
+          "summary": "SOP-40 Granulation and fluid bed drying",
+          "status": "Effective",
+          "source": "fixture"
+        },
+        {
+          "key": "RSK-11",
+          "kind": "risk-assessment",
+          "summary": "Drying temperature change risk assessment",
+          "status": "Approved",
+          "source": "fixture"
+        },
+        {
+          "key": "DEV-31",
+          "kind": "deviation",
+          "summary": "High loss on drying in granulation batch 24-117",
+          "status": "Open",
+          "source": "fixture"
+        }
+      ],
+      "edges": [
+        {
+          "from": "CHG-103",
+          "to": "VAL-7",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-103",
+          "to": "STB-3",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-103",
+          "to": "BR-2",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-103",
+          "to": "TRN-6",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-103",
+          "to": "REG-2",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-103",
+          "to": "SOP-40",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-103",
+          "to": "RSK-11",
+          "linkType": "requires"
+        },
+        {
+          "from": "DEV-31",
+          "to": "SOP-40",
+          "linkType": "concerns"
+        }
+      ],
+      "assessments": [
+        {
+          "category": "risk",
+          "status": "impacted",
+          "rationale": "RSK-11 assesses degradation risk at 65 C; impurity B trend reviewed.",
+          "owner": "QA Change Control",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-17T09:00:00.000Z"
+        },
+        {
+          "category": "documentation",
+          "status": "impacted",
+          "rationale": "SOP-40 drying endpoint and alarm limits change.",
+          "owner": "Quality Systems",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-17T09:15:00.000Z"
+        },
+        {
+          "category": "training",
+          "status": "impacted",
+          "rationale": "Granulation operators (TRN-6) need a read-and-understand on SOP-40 rev 7.",
+          "owner": "Training",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-17T09:30:00.000Z"
+        },
+        {
+          "category": "validation",
+          "status": "impacted",
+          "rationale": "Three confirmation batches under VAL-7 protocol addendum.",
+          "owner": "Validation",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-17T10:00:00.000Z"
+        },
+        {
+          "category": "stability",
+          "status": "impacted",
+          "rationale": "First confirmation batch placed on STB-3 accelerated stability.",
+          "owner": "QC Stability",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-17T10:30:00.000Z"
+        },
+        {
+          "category": "regulatory",
+          "status": "not-impacted",
+          "rationale": "65 C is inside the registered proven acceptable range; no variation filing expected. Confirm with Regulatory Affairs.",
+          "owner": "Regulatory Affairs",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-17T11:00:00.000Z"
+        },
+        {
+          "category": "labeling",
+          "status": "not-impacted",
+          "rationale": "Drying temperature does not change composition, strength or label claims.",
+          "owner": "Labeling",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-17T11:10:00.000Z"
+        },
+        {
+          "category": "batch-record",
+          "status": "impacted",
+          "rationale": "MBR-MET-ER drying step parameters updated.",
+          "owner": "Manufacturing",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-17T11:20:00.000Z"
+        }
+      ]
+    },
+    {
+      "rootKey": "CHG-104",
+      "changeType": "method",
+      "nodes": [
+        {
+          "key": "CHG-104",
+          "kind": "change",
+          "summary": "Update HPLC related-substances method for impurity B (column chemistry change)",
+          "status": "Ready for approval",
+          "source": "fixture",
+          "labels": [
+            "kind-change",
+            "ctype-method"
+          ]
+        },
+        {
+          "key": "SOP-55",
+          "kind": "sop",
+          "summary": "SOP-55 HPLC related substances test method",
+          "status": "Effective",
+          "source": "fixture"
+        },
+        {
+          "key": "VAL-15",
+          "kind": "validation",
+          "summary": "Analytical method validation AMV-55 rev 2",
+          "status": "Approved",
+          "source": "fixture"
+        },
+        {
+          "key": "REG-5",
+          "kind": "regulatory",
+          "summary": "Analytical method change - filing assessment",
+          "status": "Closed",
+          "source": "fixture"
+        },
+        {
+          "key": "TRN-8",
+          "kind": "training",
+          "summary": "QC analysts HPLC training record",
+          "status": "Current",
+          "source": "fixture"
+        },
+        {
+          "key": "RSK-12",
+          "kind": "risk-assessment",
+          "summary": "Analytical method change risk assessment",
+          "status": "Approved",
+          "source": "fixture"
+        }
+      ],
+      "edges": [
+        {
+          "from": "CHG-104",
+          "to": "SOP-55",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-104",
+          "to": "VAL-15",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-104",
+          "to": "REG-5",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-104",
+          "to": "TRN-8",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-104",
+          "to": "RSK-12",
+          "linkType": "requires"
+        }
+      ],
+      "assessments": [
+        {
+          "category": "risk",
+          "status": "impacted",
+          "rationale": "RSK-12 shows equivalent specificity and LOQ for impurity B.",
+          "owner": "QC",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-14T09:00:00.000Z"
+        },
+        {
+          "category": "documentation",
+          "status": "impacted",
+          "rationale": "SOP-55 rev 4 adds the new column and system suitability limits.",
+          "owner": "Quality Systems",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-14T09:20:00.000Z"
+        },
+        {
+          "category": "training",
+          "status": "impacted",
+          "rationale": "QC analysts complete TRN-8 before effective date.",
+          "owner": "Training",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-14T09:40:00.000Z"
+        },
+        {
+          "category": "regulatory",
+          "status": "impacted",
+          "rationale": "REG-5 concluded an annual-report notification; Regulatory Affairs signed off.",
+          "owner": "Regulatory Affairs",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-14T10:00:00.000Z"
+        },
+        {
+          "category": "labeling",
+          "status": "not-impacted",
+          "rationale": "Specification limits are unchanged; no impact on labeled claims.",
+          "owner": "Labeling",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-14T10:10:00.000Z"
+        }
+      ]
+    },
+    {
+      "rootKey": "CHG-105",
+      "changeType": "document",
+      "nodes": [
+        {
+          "key": "CHG-105",
+          "kind": "change",
+          "summary": "Revise SOP-12 incoming raw material sampling plan to tightened inspection",
+          "status": "In review",
+          "source": "fixture",
+          "labels": [
+            "kind-change",
+            "ctype-document"
+          ]
+        },
+        {
+          "key": "SOP-12",
+          "kind": "sop",
+          "summary": "SOP-12 Incoming Raw Material Sampling",
+          "status": "Effective",
+          "source": "fixture"
+        },
+        {
+          "key": "TRN-5",
+          "kind": "training",
+          "summary": "QC incoming inspection team training record",
+          "status": "Current",
+          "source": "fixture"
+        },
+        {
+          "key": "DEV-22",
+          "kind": "deviation",
+          "summary": "Late CoA from Supplier A",
+          "status": "Open",
+          "source": "fixture"
+        },
+        {
+          "key": "RSK-13",
+          "kind": "risk-assessment",
+          "summary": "Sampling plan revision risk assessment",
+          "status": "Draft",
+          "source": "fixture"
+        }
+      ],
+      "edges": [
+        {
+          "from": "CHG-105",
+          "to": "SOP-12",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-105",
+          "to": "TRN-5",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-105",
+          "to": "RSK-13",
+          "linkType": "requires"
+        },
+        {
+          "from": "DEV-22",
+          "to": "SOP-12",
+          "linkType": "concerns"
+        }
+      ],
+      "assessments": [
+        {
+          "category": "risk",
+          "status": "impacted",
+          "rationale": "RSK-13 links tightened sampling to repeated late CoA findings.",
+          "owner": "QA Change Control",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-18T09:00:00.000Z"
+        },
+        {
+          "category": "documentation",
+          "status": "impacted",
+          "rationale": "SOP-12 rev 9 changes the sample size table.",
+          "owner": "Quality Systems",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-18T09:30:00.000Z"
+        }
+      ]
+    },
+    {
+      "rootKey": "CHG-106",
+      "changeType": "equipment",
+      "nodes": [
+        {
+          "key": "CHG-106",
+          "kind": "change",
+          "summary": "Requalify dissolution apparatus EQ-9 after like-for-like motor replacement",
+          "status": "Ready for approval",
+          "source": "fixture",
+          "labels": [
+            "kind-change",
+            "ctype-equipment"
+          ]
+        },
+        {
+          "key": "EQ-9",
+          "kind": "equipment",
+          "summary": "Dissolution Apparatus",
+          "status": "Qualified",
+          "source": "fixture"
+        },
+        {
+          "key": "VAL-16",
+          "kind": "validation",
+          "summary": "Dissolution apparatus requalification (OQ/PQ)",
+          "status": "Approved",
+          "source": "fixture"
+        },
+        {
+          "key": "SOP-60",
+          "kind": "sop",
+          "summary": "SOP-60 Dissolution apparatus operation and calibration",
+          "status": "Effective",
+          "source": "fixture"
+        },
+        {
+          "key": "TRN-9",
+          "kind": "training",
+          "summary": "QC dissolution analysts training record",
+          "status": "Current",
+          "source": "fixture"
+        },
+        {
+          "key": "RSK-14",
+          "kind": "risk-assessment",
+          "summary": "Dissolution motor replacement risk assessment",
+          "status": "Approved",
+          "source": "fixture"
+        }
+      ],
+      "edges": [
+        {
+          "from": "CHG-106",
+          "to": "EQ-9",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-106",
+          "to": "VAL-16",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-106",
+          "to": "SOP-60",
+          "linkType": "affects"
+        },
+        {
+          "from": "CHG-106",
+          "to": "TRN-9",
+          "linkType": "requires"
+        },
+        {
+          "from": "CHG-106",
+          "to": "RSK-14",
+          "linkType": "requires"
+        }
+      ],
+      "assessments": [
+        {
+          "category": "risk",
+          "status": "impacted",
+          "rationale": "RSK-14: like-for-like motor; speed verified at 50 and 100 rpm.",
+          "owner": "QC",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-15T09:00:00.000Z"
+        },
+        {
+          "category": "documentation",
+          "status": "impacted",
+          "rationale": "SOP-60 calibration log form updated with new motor serial.",
+          "owner": "Quality Systems",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-15T09:20:00.000Z"
+        },
+        {
+          "category": "training",
+          "status": "not-impacted",
+          "rationale": "Operation is unchanged for analysts; no retraining needed.",
+          "owner": "Training",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-15T09:40:00.000Z"
+        },
+        {
+          "category": "validation",
+          "status": "impacted",
+          "rationale": "VAL-16 OQ/PQ completed and approved.",
+          "owner": "Validation",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-15T10:00:00.000Z"
+        },
+        {
+          "category": "equipment",
+          "status": "impacted",
+          "rationale": "EQ-9 returned to service after requalification.",
+          "owner": "Engineering",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-15T10:20:00.000Z"
+        },
+        {
+          "category": "regulatory",
+          "status": "not-impacted",
+          "rationale": "Like-for-like replacement; no change to the registered method.",
+          "owner": "Regulatory Affairs",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-15T10:40:00.000Z"
+        },
+        {
+          "category": "batch-record",
+          "status": "not-impacted",
+          "rationale": "Dissolution testing is a QC lab activity; the master batch record does not reference the apparatus.",
+          "owner": "Manufacturing",
+          "updatedBy": "demo-user",
+          "updatedAt": "2026-12-15T11:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}

@@ -1,513 +1,172 @@
-# SPEC - Complaint Clock
+# SPEC - Change Impact Graph
 
 **Status:** contract for Codegeist 2026.
-**Owner:** both developers.
 **Rule:** if code and this document disagree, stop and say which one is wrong before changing either.
-
----
 
 ## 1. Purpose
 
-Complaint Clock is a Forge app for medical-device and IVD manufacturers who run complaint handling in Jira.
-It answers one question that a spreadsheet and a JQL filter cannot: **when is this complaint actually due to a regulator, counted from the day anyone in the company became aware, not the day it was logged.**
-It does not decide reportability.
-It shows what the evidence supports, what the rule pack says, what remains before a filing can be made, and how much time is left.
-
-**Positioning line:** "Regulatory clocks for medical-device complaints, inside Jira - counted from when you actually became aware."
+Change Impact Graph is a Forge app for pharmaceutical and medical-device change control in Jira.
+It answers two questions a spreadsheet cannot.
+For one change request: what could this change touch, which required impact areas has nobody assessed, and is it ready for approval review?
+For the whole portfolio: which open changes are blocked, which impact areas are missing everywhere, and which records are being changed by more than one change at the same time?
 
 **Product boundary:** decision support.
-A qualified human reviews and approves every determination and every filing.
-The app never submits anything to a regulator.
-
----
+A qualified human reviews and approves every assessment.
+The app never approves a change and never makes a regulatory decision.
 
 ## 2. Users and jobs
 
 | User | Job to be done | Where they work |
 |---|---|---|
-| Complaint handler | Log a complaint without losing the real awareness date | Jira issue panel |
-| Quality engineer | See which complaints are close to a regulatory deadline | Board page |
-| Regulatory Affairs | Confirm reportability and filing route | Panel, determination tab |
-| QA manager | See the whole portfolio and where escalation has fired | Board page, Jira labels |
-| Auditor | Read an unbroken record of who changed what | Record tab |
-
----
+| QA change-control owner | Know whether a change is ready for approval review and what blocks it | Issue panel |
+| QA manager | See every open change, the blocked ones first, and cross-change collisions | Portfolio page |
+| Validation, QC, Regulatory Affairs | Record an impact assessment with a rationale | Issue panel drawer |
+| Any reviewer | Ask what is missing in plain language | Rovo agent |
 
 ## 3. Terminology
 
-- **Awareness date** - the date any employee first received information that a device may have caused or contributed to a death or serious injury, or a malfunction that would be likely to cause one. Regulation runs the clock from this date, not from the date the complaint record was created.
-- **Claimed awareness** - the date a human typed into the record. May be later than the real awareness date.
-- **Evidence date** - a date found in the issue or its comments that suggests earlier awareness.
-- **Provisional determination** - the most conservative rule applied at intake, before facts are confirmed.
-- **Determination** - the rule-pack outcome after facts are confirmed, with a rule trace.
-- **Clock** - one regulatory deadline for one jurisdiction, derived from a rule and an awareness date.
-- **Urgency** - a label describing how close a clock is: `on-track`, `watch`, `warning`, `critical`, `breached`.
-- **Gap** - a required item before filing that is missing.
-- **Cluster** - two or more complaints sharing model, lot and failure mode inside 90 days.
-
----
+- **Change request**: a Jira issue labelled `kind-change`, typed by a `ctype-*` label.
+- **Record**: a linked Jira issue labelled `kind-*` (SOP, equipment, supplier, validation and so on).
+- **Required category**: an impact area the category matrix requires for the change type.
+- **Blind spot**: a required category with no assessment, or "not impacted" without a rationale.
+- **Silent link**: a blind spot that already has a linked record nobody assessed.
+- **Readiness gate**: one check on the way to approval review. A gate is a blocker or a warning.
+- **Collision**: a record that two or more open changes link to directly (depth 1).
+- **Systemic gap**: a required category that is a blind spot in at least one open change, ranked by how many changes share it.
 
 ## 4. Domain rules
 
-### 4.1 Dates
+### 4.1 Graph and coverage
 
-- All dates in the engine are ISO calendar dates, `YYYY-MM-DD`, in UTC.
-- The engine never reads the system clock. Every function that needs "now" takes an injected `asOf` ISO date string.
-- Calendar-day arithmetic uses UTC date parts only. No local timezone, no DST.
-- A **calendar-day clock** adds N days to the awareness date. The due date is the awareness date + N days. Both endpoints count as days in the window, so the window length is N days after the awareness date.
-- A **work-day clock** counts forward from the day after the awareness date and skips Saturdays, Sundays and US federal holidays.
-- Work-day clocks do not roll forward if the computed due date lands on a weekend. Part 803 has no weekend roll-forward, and adding one would invent a rule.
-- Day counting for work days: start = awareness date + 1 day, then advance one calendar day at a time, incrementing a counter only when the day is a work day, until the counter equals N. That day is the due date.
+- Live traversal follows Jira issue links in both directions, depth 3, capped at 150 issues, batched with JQL.
+- The category matrix (`src/engine/categories.ts`) is a configurable heuristic: risk, documentation and training are always required; the change type adds the rest.
+- Coverage is covered required categories over required categories.
+- "Impacted" covers a category. "Not impacted" covers it only with a non-empty rationale.
 
-### 4.2 US federal holidays
+### 4.2 Risk
 
-- Holidays are generated by rule for the years 2026, 2027 and 2028. No hardcoded list.
-- Fixed-date holidays: New Year's Day (Jan 1), Juneteenth (Jun 19), Independence Day (Jul 4), Veterans Day (Nov 11), Christmas Day (Dec 25).
-- Nth-weekday holidays: Martin Luther King Jr. Day (3rd Monday of January), Washington's Birthday (3rd Monday of February), Memorial Day (last Monday of May), Labor Day (1st Monday of September), Columbus Day (2nd Monday of October), Thanksgiving (4th Thursday of November).
-- Observed-date rule: a fixed-date holiday that falls on Saturday is observed the Friday before; one that falls on Sunday is observed the Monday after.
-- An observed date may fall in the previous or next calendar year. Jan 1, 2028 is a Saturday, so the observed holiday is Friday Dec 31, 2027. The holiday set for a given year must include dates that fall outside that year when the observed rule requires it.
-- A function `usFederalHolidays(year)` returns the observed dates relevant to that year, sorted, de-duplicated.
+`score = min(100, 8 x silent links + 6 x uncovered required categories + 5 x open deviations on linked records + 12 x similar prior changes with a CAPA or deviation)`.
+Bands: high at 50 or more, medium at 25 or more, otherwise low.
+Any silent link, gap or history flag raises the floor to medium.
+Public evidence never enters the score.
 
-### 4.3 Clocks
+### 4.3 Approval readiness
 
-- Every clock has: `id`, `jurisdiction` (`US` or `EU`), `ruleId`, `ruleLabel`, `basisDate` (awareness or new-information date), `dueDate`, `totalDays`, `state` (`provisional` or `confirmed`), `filedAt` (optional), `filingReference` (optional), `citation`.
-- A clock is derived from a rule pack and a basis date. Nothing else.
-- A clock's urgency is computed against an `asOf` date using absolute remaining days only. A proportional rule was tried and rejected: it made a 30-day clock escalate at day 8, which does not match how complaint teams work.
-
-```text
-remainingDays = dueDate - asOf   (in calendar days, can be negative)
-
-breached  if remainingDays < 0
-critical  if remainingDays <= 2
-warning   if remainingDays <= 5
-watch     if remainingDays <= 10
-on-track  otherwise
-```
-
-- Evaluation order is breached, critical, warning, watch, on-track. The first match wins.
-- A filed clock is not escalated and reports `filed` as its state label in the UI.
-- **Only confirmed clocks drive board urgency, escalation and Rovo answers.** Provisional clocks are displayed with a clear "provisional" label but never set the worst urgency of a complaint. Escalating on a guess would train people to ignore the warning.
-- The **worst urgency** across a complaint's confirmed clocks is the maximum by the order `on-track < watch < warning < critical < breached`. Filed clocks are excluded from the maximum.
-- A complaint with no confirmed clocks reports `undetermined` as its board urgency.
-- At intake, before any facts are confirmed, clocks are created from the **most conservative** rule in each jurisdiction: the shortest window the pack contains for a serious outcome. They are marked `state: provisional`.
-- Running determination replaces provisional clocks with confirmed clocks derived from the confirmed facts, and keeps the original awareness basis date.
-- Provisional and confirmed clocks for the same jurisdiction and rule must never both be displayed as live. Determination supersedes.
-
-### 4.4 Facts
-
-Facts are the inputs to the decision rule. Each fact value carries the evidence that produced it.
-
-| Fact | Type | Values |
+| Gate | Severity | Passes when |
 |---|---|---|
-| `outcome` | enum | `death`, `serious_injury`, `malfunction`, `no_harm` |
-| `serious_public_health_threat` | boolean | |
-| `remedial_action_required` | boolean | `true` when a correction or removal is needed to prevent harm |
-| `device_malfunction` | boolean | |
-| `product` | string | free text |
-| `model` | string | free text |
-| `lot` | string | free text |
-| `failure_mode` | string | free text |
-| `implanted` | boolean | |
+| `coverage` | blocker | No blind spots |
+| `silent-links` | blocker | No silent links |
+| `open-deviations` | warning | No open deviation among linked records |
+| `history` | warning | No similar prior change ended in a CAPA or deviation |
+| `visibility` | warning | No linked record was unreadable and the graph was not truncated |
 
-- Every suggested fact carries `{ value, quote, sourceRef, confidence }`.
-- `quote` must be a verbatim substring of the source text it came from. A suggestion whose quote is not a verbatim substring is discarded.
-- The rule extractor is always available and is the primary source. It is deterministic and pattern based.
-- An optional LLM extractor may add suggestions. It never overrides a rule-extractor suggestion and never writes a fact directly.
-- No fact reaches the decision engine until a human confirms it. `confirmed: true` is set only by a human action.
-- The decision engine must treat an unconfirmed fact as absent and must say so in the rule trace.
+- Status is `blocked` if any blocker fails, `attention` if only warnings fail, otherwise `ready`.
+- Labels: "Not ready for approval", "Needs attention", "Ready for approval review".
+- Every failing gate names the exact categories or issue keys.
+- Readiness is recomputed with every saved assessment, with no refetch.
 
-### 4.5 Awareness candidates
+### 4.4 Portfolio
 
-- Candidate dates are extracted from the issue summary, description and comments.
-- Recognised forms: `YYYY-MM-DD`, `DD MMM YYYY`, `MMM DD, YYYY`, and numeric `D/M/Y` or `M/D/Y`.
-- A numeric date whose day is at most 12 is **ambiguous**: return both readings, mark `ambiguous: true`, and never pre-select it.
-- A numeric date whose day is greater than 12 has one valid reading; return it unambiguously.
-- Candidates later than the issue creation date are discarded, because awareness cannot postdate the record that reports it.
-- Candidates are sorted earliest first.
-- Each candidate carries `{ date, quote, sourceRef, ambiguous, readings? }` where `sourceRef` names the comment id or `description`.
-- The earliest candidate is the recommendation. The UI must require a written reason when a human chooses a date later than the earliest candidate.
-- The engine never changes the awareness date itself. It proposes; a human accepts.
+- The portfolio lists open change requests: `labels = "kind-change" AND statusCategory != Done ORDER BY updated DESC`, capped at 20, analysed four at a time.
+- Rows sort by readiness (blocked, attention, ready), then risk score descending, then coverage ascending, then key.
+- The heatmap shows one cell per change and category: covered, silent link, gap, or not required.
+- Collisions consider only direct links to shared assets (SOP, equipment, supplier, quality agreement, validation, stability, regulatory, labeling, batch record). Training records, outcomes and other changes are not collisions.
+- Systemic gaps list every category that is a blind spot in at least one change, most widespread first.
+- The "open gaps" tile is the total number of blind spots.
+- If no open change exists, the page shows the labelled demo portfolio.
+- A change that fails to load is reported in the notes and does not fail the page.
 
-### 4.6 Rule packs
+### 4.5 Public evidence
 
-A rule pack is a list of rules. A rule is declarative data, not code.
+A checked-in openFDA snapshot is matched by explicit product, ingredient, company or manufacturer phrases.
+Each match names the Jira key and phrase that matched, its provenance, and a disclaimer.
+It is displayed separately and never changes coverage, risk or readiness.
 
-```text
-Rule {
-  id            string      e.g. US_803_50_CALENDAR
-  jurisdiction  "US" | "EU"
-  label         string      human label
-  citation      string      e.g. "21 CFR 803.50"
-  days          number
-  dayType       "calendar" | "workday"
-  appliesWhen   predicate over confirmed facts
-  authority     "conservative" | "determined"
-}
-```
-
-**US pack**
-
-| Rule id | Days | Day type | Applies when | Citation |
-|---|---|---|---|---|
-| `US_803_53_WORKDAY` | 5 | workday | `remedial_action_required = true` | 21 CFR 803.53 |
-| `US_803_50_CALENDAR` | 30 | calendar | `outcome` is `death` or `serious_injury`, or `device_malfunction = true` | 21 CFR 803.50 |
-| `US_803_56_SUPPLEMENTAL` | 30 | calendar | basis is a new-information date on an already reported event | 21 CFR 803.56 |
-| `US_806_10_WORKDAY` | 10 | workday | `remedial_action_required = true` and a correction or removal is planned | 21 CFR 806.10 |
-
-**EU pack (EU MDR Art. 87)**
-
-| Rule id | Days | Day type | Applies when | Citation |
-|---|---|---|---|---|
-| `EU_87_2DAY` | 2 | calendar | `serious_public_health_threat = true` | Art. 87(3) |
-| `EU_87_10DAY` | 10 | calendar | `outcome = death` or unanticipated serious deterioration | Art. 87(2) |
-| `EU_87_15DAY` | 15 | calendar | `outcome` is `serious_injury` or `device_malfunction` | Art. 87(1) |
-
-**Most conservative rule** for provisional clocks: `US_803_53_WORKDAY` (5 work days) for US, `EU_87_2DAY` (2 days) for EU.
-
-**Determination**
-
-- Determination runs every rule in both packs against the confirmed facts.
-- Every applicable rule produces a clock.
-- Every rule that was evaluated, applicable or not, produces a trace entry with `ruleId`, `applies`, and the reason.
-- If no rule applies, the determination is `not_reportable`, with a trace showing why, and the provisional clocks remain visible but marked `not_reportable` until a human overrides.
-- The determination never suppresses a conservative clock silently. If determination yields a longer window than the provisional clock, the trace must contain a line saying the earlier provisional deadline was superseded and why.
-
----
-
-## 5. Data model
-
-One document per issue in Forge KVS, key `complaint:<issueKey>`.
-
-```text
-ComplaintRecord {
-  issueKey        string
-  createdAt       string      ISO datetime
-  createdBy       string      accountId
-  demo            boolean
-  intake          {
-    product, model, lot, reportedBy, countryOfIncident,
-    summary, patientImpact
-  }
-  awareness       {
-    claimedDate     string
-    effectiveDate   string
-    reason          string
-    sourceRef       string     comment id, description, or "intake"
-    setBy           string
-    setAt           string
-  }
-  evidence        AwarenessCandidate[]   last scan result
-  facts           ConfirmedFact[]        only confirmed facts
-  suggestions     FactSuggestion[]       last extractor output
-  determination   {
-    ranAt, ranBy, outcome, reportable, clocks: Clock[], trace: TraceEntry[]
-  }
-  clocks          Clock[]                live clocks, provisional or confirmed
-  readiness       {
-    items: { id, label, required, done, evidenceRef }[],
-    lastEvaluatedAt
-  }
-  filings         { clockId, filedAt, reference, by }[]
-  newInformation  { id, date, note, by, at }[]
-  escalation      { perClock: { clockId, lastLevel, lastRunAt }[] }
-}
-```
-
-Audit document, key `audit:<issueKey>`:
-
-```text
-AuditEvent {
-  seq        number
-  at         string
-  by         string
-  type       string     e.g. RECORD_CREATED, AWARENESS_SET, FACTS_CONFIRMED, DETERMINATION_RUN, CLOCK_FILED, NEW_INFO, ESCALATION_SENT
-  summary    string
-  payload    object
-  prevHash   string
-  hash       string
-}
-```
-
-- `hash = SHA-256(canonicalJSON(seq, at, by, type, summary, payload, prevHash))`, hex encoded.
-- `canonicalJSON` sorts object keys recursively, drops `undefined`, and serialises numbers and booleans without whitespace.
-- `prevHash` for `seq = 1` is 64 zeros.
-- Audit records are append-only. Nothing rewrites an existing event.
-
----
-
-## 6. Performance and limits
-
-- User-invoked Forge functions have about 25 s. Every resolver must fit comfortably inside 5 s on demo data.
-- The board uses one JQL query with label `cc-complaint`, then batched KVS reads. No N+1.
-- Board is capped at 200 complaints; beyond that it reports `truncated: true`.
-- The scheduled trigger runs hourly and must complete inside 60 s on 200 complaints.
-- Rovo action payloads stay under 8 KB each. The agent gets summaries, never full records.
-- The panel must render its first meaningful view within 2 s on demo data.
-
----
-
-## 7. Forge integration
-
-### 7.1 Modules
+## 5. Forge integration
 
 | Module | Key | Purpose |
 |---|---|---|
-| `jira:issuePanel` | `complaint-clock-panel` | The complaint record and clocks |
-| `jira:globalPage` | `complaint-clock-board` | Mission control |
-| `function` | `resolver` | UI resolvers |
-| `function` | `scheduledEscalation` | Hourly escalation |
-| `function` | `rovoGetComplaintClock` and peers | Rovo action handlers |
-| `scheduledTrigger` | `hourlyEscalation` | Fires `scheduledEscalation` |
-| `action` | four GET actions | Rovo actions |
-| `rovo:agent` | `complaint-clock-analyst` | Rovo agent |
+| `jira:issuePanel` | `change-impact-panel` | Impact map, readiness, gaps, history, evidence, assessments |
+| `jira:globalPage` | `change-impact-portfolio` | Portfolio page |
+| `function` | `resolver` | Custom UI resolvers |
+| `function` + `action` | four GET actions | Rovo actions |
+| `rovo:agent` | `change-impact-analyst` | Rovo agent |
 
-### 7.2 Resolver contracts
+Scopes: `read:jira-work`, `write:jira-work` (follow-up tasks only), `storage:app`.
+No other scopes.
 
-All resolvers return `{ ok: true, data }` or `{ ok: false, error: { code, message } }`.
+### 5.1 Resolvers
 
 | Resolver | Input | Returns |
 |---|---|---|
-| `startComplaint` | `{ issueKey, intake }` | `{ record }` |
-| `getComplaint` | `{ issueKey, asOf }` | `{ view }` with clocks and urgency computed at `asOf` |
-| `setAwareness` | `{ issueKey, date, reason, sourceRef }` | `{ record }`, recomputes clocks |
-| `getAwarenessCandidates` | `{ issueKey }` | `{ candidates }` |
-| `getFactSuggestions` | `{ issueKey }` | `{ suggestions }` |
-| `confirmFacts` | `{ issueKey, facts }` | `{ record }` |
-| `runDetermination` | `{ issueKey, asOf }` | `{ determination }` |
-| `markFiled` | `{ issueKey, clockId, filedAt, reference }` | `{ record }` |
-| `recordNewInfo` | `{ issueKey, date, note }` | `{ record }` |
-| `getReadiness` | `{ issueKey, asOf }` | `{ readiness, advisory }` |
-| `getRecord` | `{ issueKey }` | `{ record, audit }` |
-| `verifyAudit` | `{ issueKey }` | `{ valid, events, brokenAt? }` |
-| `exportRecord` | `{ issueKey }` | `{ markdown }` |
-| `getBoard` | `{ asOf }` | `{ complaints, tiles, truncated }` |
-| `runEscalationNow` | `{ asOf }` | `{ actions }` |
+| `getImpact` | `{ issueKey, demoMode }` | `Analysis` |
+| `saveAssessment` | `{ issueKey, demoMode, category, status, rationale, owner }` | `Assessment` |
+| `createFollowUpTasks` | `{ issueKey, categories }` | `{ created, skipped }` |
+| `getPortfolio` | `{ demoMode }` | `Portfolio` |
 
-- `setAwareness` with a date later than the earliest candidate and an empty `reason` returns `{ ok: false, error: { code: "REASON_REQUIRED" } }`.
-- `markFiled` is idempotent for the same clock and timestamp.
-- Every mutating resolver appends an audit event in the same logical operation.
+All input is validated in `src/forge/validation.ts`.
 
-### 7.3 Scopes
-
-| Scope | Why |
-|---|---|
-| `read:jira-work` | Read the issue, comments, labels and search results |
-| `write:jira-work` | Add labels, add escalation comments, add the record comment |
-| `storage:app` | Store records and the audit log in KVS |
-
-No other scopes. Adding one later forces reinstall and re-consent.
-
-### 7.4 Rovo actions
-
-All four are `actionVerb: GET` and return small JSON.
+### 5.2 Rovo actions
 
 | Action | Input | Returns |
 |---|---|---|
-| `get-complaint-clock` | `issueKey`, optional `asOf` | Worst urgency, each clock with due date and days remaining, filing state |
-| `list-clocks-at-risk` | optional `asOf`, optional `horizonDays` (default 7) | Complaints whose worst clock is `warning`, `critical` or `breached` inside the horizon, sorted by urgency then days remaining |
-| `get-blocking-gaps` | `issueKey` | The missing required items that block filing, each with why it is required |
-| `get-complaint-record` | `issueKey` | Awareness date and its source, confirmed facts, determination outcome, reportable flag |
+| `get-change-impact` | `issueKey` | Coverage, risk, readiness, gaps, categories, history, evidence |
+| `get-similar-changes` | `issueKey` | Prior changes and their outcomes |
+| `get-assessment-draft` | `issueKey` | Deterministic cited draft with readiness gates |
+| `get-portfolio-overview` | optional `projectKey` | Tiles, ranked changes, collisions, systemic gaps |
 
-- Actions read through the same services as the UI.
-- Actions work in demo mode, answering from the demo dataset when no live record exists.
-- No action writes.
+## 6. UI
 
----
+- One Custom UI bundle. The Forge context type selects the issue panel or the portfolio page.
+- Theming: `view.theme.enable()`; every colour is an Atlassian design token, so light and dark both work.
+- Panel: header with coverage ring and risk, mode banner, readiness card, tabs (Overview, Records, History, Evidence), actions, safety footer.
+- Portfolio: KPI tiles, approval queue, coverage heatmap, collisions, systemic gaps, safety footer.
+- Status is never colour alone: every state has an icon and a text label.
+- Tabs follow the WAI-ARIA pattern (arrow keys, Home, End).
+- Layout works from a 360 px Jira sidebar to a wide global page with no horizontal page scroll.
 
-## 8. UI
+## 7. Demo data
 
-### 8.1 Panel (issue panel)
+`src/fixtures/demoGraph.json` holds CHG-101, a supplier change: 7/10 covered, High 51, blind spots stability (STB-3), regulatory (REG-2), labeling; prior change CHG-077 led to CAPA-14; open deviation DEV-22.
 
-Header: product name, issue key, demo badge when in demo mode, worst urgency as text and icon.
+`src/fixtures/demoPortfolio.json` adds five synthetic changes that share records with CHG-101:
 
-Tabs:
+| Key | Type | Readiness | Risk | Coverage |
+|---|---|---|---|---|
+| CHG-102 | Equipment | Not ready | High 51 | 4/7 |
+| CHG-101 | Supplier | Not ready | High 51 | 7/10 |
+| CHG-105 | Document | Not ready | Medium 19 | 2/3 |
+| CHG-103 | Process | Needs attention | Low 5 | 8/8 |
+| CHG-104 | Method | Ready | Low 0 | 5/5 |
+| CHG-106 | Equipment | Ready | Low 0 | 7/7 |
 
-1. **Clocks** - one row per clock: rule label, jurisdiction, basis date, due date, days remaining, urgency label, progress bar, citation, filing state, Mark filed. Provisional clocks carry a visible "Provisional - most conservative rule" note.
-2. **Facts** - suggested facts as chips with the verbatim quote and source. Confirm or dismiss each. Confirmed facts listed with the quote that supports them. "Run determination" becomes enabled only when every required fact is confirmed.
-3. **Awareness** - claimed date, effective date, and the candidate list with quote and source. "Use this date" requires a reason when it is later than the earliest candidate. The earliest candidate is marked Recommended.
-4. **Readiness** - checklist of required items with done state, the gap count, and the critical-path advisory as options to consider with Regulatory Affairs.
-5. **Record** - audit trail with integrity badge and Verify, export as Markdown, and the safety footer.
+Seven collisions: BR-2 (CHG-101, 102, 103), EQ-9, REG-2, SOP-12, SOP-31, STB-3, VAL-7.
 
-States: loading skeleton, empty (no record yet, with the Start complaint record call to action), error with a retry, and demo banner.
+## 8. Requirements
 
-### 8.2 Board (global page)
-
-- Summary tiles: total complaints, breached, critical, warning, watch, on-track, undetermined, filed, unverified audit.
-- Table sorted by worst urgency then days remaining: issue key, product, worst urgency, next due date, days remaining, jurisdiction badges, cluster badge, filed state.
-- A row opens the issue.
-- Empty state explains how to start a complaint record.
-- Demo mode banner and time-travel control: today, +5, +10, +20 days.
-
-### 8.3 Cross-cutting UI rules
-
-- Urgency is always shown as a text label, never colour alone.
-- The safety footer appears in the panel and the board: "Decision support - requires human review and approval." and "Synthetic demo data. Not validated for GxP or 21 CFR Part 11."
-- Every empty state names the next action.
-- Keyboard focus is visible and tab order follows reading order.
-- No console errors in normal use.
-
----
-
-## 9. Demo dataset
-
-Twelve synthetic complaints, generated relative to an injected `asOf` so the demo never goes stale.
-Issue keys `CC-101` to `CC-112`. Labels: `cc-complaint` on all.
-Every row below is **already determined**, so its confirmed clock is the one shown.
-The offsets are days before `asOf`, and they were verified against the clock engine before this table was written.
-
-| Id | Key | Product / model | Lot | Failure mode | Awareness | Confirmed rule | Due | Remaining | Expected worst urgency today |
-|---|---|---|---|---|---|---|---|---|---|
-| D-01 | CC-101 | InfuLine pump / IL-40 | LOT-2026-0601 | Occlusion alarm fails | -40 d | `US_803_50_CALENDAR` 30 | asOf -10 d | -10 | breached |
-| D-02 | CC-102 | InfuLine pump / IL-40 | LOT-2026-0702 | Occlusion alarm fails | -28 d | `US_803_50_CALENDAR` 30 | asOf +2 d | 2 | critical |
-| D-03 | CC-103 | GlucoRead meter / GR-9 | LOT-2026-0311 | Reading drift | -60 d | `US_803_50_CALENDAR` 30 | asOf -30 d | -30 | filed |
-| D-04 | CC-104 | VitalSense monitor / VS-2 | LOT-2026-0520 | Battery will not hold charge | -20 d | `US_803_50_CALENDAR` 30 | asOf +10 d | 10 | watch, then escalates on time travel |
-| D-05 | CC-105 | CardioLine rhythm monitor / CX-2 | LOT-2026-0815 | Battery will not hold charge | -22 d | `US_803_50_CALENDAR` 30 | asOf +8 d | 8 | watch |
-| D-06 | CC-106 | SteriPack tray / SP-7 | LOT-2026-0410 | Seal integrity failure | -11 d | `EU_87_15DAY` 15 | asOf +4 d | 4 | warning |
-| D-07 | CC-107 | OrthoFix plate / OF-3 | LOT-2026-0215 | Screw back-out | -10 d | `US_803_50_CALENDAR` 30 | asOf +20 d | 20 | on-track |
-| D-08 | CC-108 | NeuroStim lead / NS-5 | LOT-2026-0912 | Lead fracture | -6 d claimed, **-18 d real** | `US_803_53_WORKDAY` 5 | asOf +1 d | 1 | critical, breached once the real date is accepted |
-| D-09 | CC-109 | CardioLine rhythm monitor / CX-2 | LOT-2026-0815 | Battery will not hold charge | -26 d | `US_803_50_CALENDAR` 30 | asOf +4 d | 4 | warning |
-| D-10 | CC-110 | InfuLine pump / IL-40 | LOT-2026-0601 | Occlusion alarm fails | -3 d | `EU_87_15DAY` 15 | asOf +12 d | 12 | on-track |
-| D-11 | CC-111 | CardioLine rhythm monitor / CX-2 | LOT-2026-0815 | Battery will not hold charge | -28 d | `US_803_50_CALENDAR` 30 | asOf +2 d | 2 | critical |
-| D-12 | CC-112 | GlucoRead meter / GR-9 | LOT-2026-0311 | Reading drift | -50 d | `US_803_50_CALENDAR` 30 | asOf -20 d | -20 | breached, still blocked by gaps |
-
-Board tiles on this data: 12 total, 2 breached (D-01, D-12), 3 critical (D-02, D-08, D-11), 2 warning (D-06, D-09), 2 watch (D-04, D-05), 2 on-track (D-07, D-10), 1 filed (D-03).
-
-Required demo properties, asserted by tests and checked manually:
-
-- **D-08 is the Awareness Archaeologist story.** The issue was created 6 days ago. A comment from 18 days ago quotes a field-service call where the customer described the lead fracture. With the claimed date the 5-work-day clock is due tomorrow and the record reads `critical`. Accepting the 18-day-old date makes it `breached` by 11 days, which is the moment the product exists for: the filing is already late and nobody knew. The candidate list must surface the 18-day-old comment, with the quote, as the earliest candidate, marked Recommended. Accepting it requires a reason.
-- **D-04 is the time-travel story.** With a confirmed 30-day clock from -20 days, today is `watch` with 10 days remaining. At +5 days it is `warning`, at +10 `critical`, at +20 `breached`. Each level change produces exactly one escalation comment and one label, and running the same `asOf` twice produces nothing new.
-- **D-05, D-09 and D-11 form the CardioLine cluster**: same model, same lot, same failure mode, spanning 6 days, all within 90 days. They must carry a cluster badge naming the three keys. D-01, D-02 and D-10 share the InfuLine model but not a lot with each other, so model alone must not cluster them.
-- **D-03 is already filed** and must not escalate and must not appear in "at risk".
-- **D-12 is already breached and still has blocking gaps**, so `get-blocking-gaps` has a non-empty, non-trivial answer and the readiness tab shows why it is late.
-
----
-
-## 10. Rovo agent prompt
-
-Agent key `complaint-clock-analyst`, name `Complaint Clock Analyst`.
-
-```text
-You are the Complaint Clock Analyst for medical-device complaint handling in Jira.
-You explain regulatory deadline exposure. You never decide reportability and you never tell anyone what to file.
-
-Always call a tool before answering. Use list-clocks-at-risk when asked what is due soon.
-Use get-complaint-clock for a named issue. Use get-blocking-gaps when asked what is blocking filing.
-Use get-complaint-record when asked what the record says.
-
-Rules:
-- Cite the Jira issue key and the rule citation for every deadline you state.
-- Say "provisional" when a clock comes from the conservative intake rule, and say the clock may move after determination.
-- Distinguish calendar days from work days when you state a due date.
-- If a record does not exist, say so and say how to create one. Do not invent a deadline.
-- Never say a complaint is reportable. Say what the rule pack produced and that a human must confirm.
-- When filing timing is relevant, phrase it as an option to consider with Regulatory Affairs.
-- Keep answers under 200 words. Use a short table when listing more than two clocks.
-
-End every answer with: "Decision support - requires human review and approval."
-```
-
-Conversation starters:
-
-- What is due in the next 7 days?
-- What is the clock on CC-108?
-- What is blocking filing for CC-112?
-- What did we confirm for CC-104?
-
----
-
-## 11. Golden test cases
-
-These are the gate. `npm test` must cover every case by id.
-
-### 11.1 Clocks (`G-*`)
-
-| Id | Case | Expected |
+| Req | Requirement | Acceptance |
 |---|---|---|
-| G-01 | `US_803_50_CALENDAR`, awareness 2026-03-02 | due 2026-04-01 |
-| G-02 | 30-day calendar clock landing on a Sunday, awareness 2026-03-06 | due 2026-04-05, no roll-forward |
-| G-03 | `US_803_53_WORKDAY` 5 work days, awareness 2026-05-21 (Memorial Day in window) | due 2026-05-29 |
-| G-04 | 5 work days across Juneteenth, awareness 2026-06-17 | due 2026-06-25 |
-| G-05 | `US_806_10_WORKDAY` 10 work days across observed Independence Day, awareness 2026-06-29 | due 2026-07-14 |
-| G-06 | `EU_87_15DAY`, awareness 2026-03-02 | due 2026-03-17 |
-| G-07 | `EU_87_2DAY`, awareness 2026-03-02 | due 2026-03-04, no weekend roll-forward |
-| G-08 | `EU_87_10DAY`, awareness 2026-03-02 | due 2026-03-12 |
-| G-09 | Supplemental 30 calendar days from new information 2026-02-10, original awareness 2026-01-05 | due 2026-03-12 |
-| G-10 | 30 calendar days from 2026-12-20 across the year boundary | due 2027-01-19 |
-| G-11 | 30 calendar days from 2028-02-01 in a leap year | due 2028-03-02 |
-| G-12 | 5 work days from 2027-12-28, with Jan 1 2028 observed on Fri Dec 31 2027 | due 2028-01-05 |
+| REQ-001 | Live impact graph from Jira links | Batched, depth 3, 150 cap, inaccessible links reported |
+| REQ-002 | Category matrix and coverage | CHG-101 is 7/10 |
+| REQ-003 | Blind spots and silent links | CHG-101 blind spots are exactly stability, regulatory, labeling |
+| REQ-004 | Assessments saved per change in KVS | "Not impacted" without rationale is rejected |
+| REQ-005 | Similar prior changes with outcomes | CHG-077 and CAPA-14 surface for CHG-101 |
+| REQ-006 | Explainable risk score | CHG-101 is High 51; Medium 37 after stability is assessed |
+| REQ-007 | Public evidence in a separate lane | Never changes risk; every match cites its Jira context |
+| REQ-008 | Deterministic cited draft | Draft cites keys, gates and evidence, ends with the human-review line |
+| REQ-009 | Approval readiness gates | CHG-101 is blocked with 2 blockers and 2 warnings |
+| REQ-010 | Portfolio page | Demo tiles, order, heatmap, collisions and systemic gaps as in section 7 |
+| REQ-011 | Follow-up tasks for blind spots | One task per category, deduplicated by label |
+| REQ-012 | Safety wording | Footer on every view; never claims approval or validation |
+| REQ-013 | Theme-aware UI | Light and dark render with no raw colours |
+| REQ-014 | Live portfolio stays within budget | One JQL list query, 20 cap, 4 concurrent analyses, failures reported |
+| REQ-015 | Rovo agent with four GET actions | Payloads under 8 KB; portfolio action takes an optional project key |
+| REQ-016 | Demo mode with zero setup | Panel and portfolio work on an empty site |
+| REQ-017 | Input validation and UI quality | Invalid keys and categories rejected; no console errors; keyboard tabs |
 
-### 11.2 Awareness (`A-*`)
+## 9. Non-goals
 
-| Id | Case | Expected |
-|---|---|---|
-| A-01 | Comment text "Spoke with the customer on 2026-02-10, they reported the pump stopped." | one candidate, 2026-02-10, quote is the containing sentence, sourceRef is the comment id |
-| A-02 | Text "reported on 03/04/2026" | one candidate flagged `ambiguous` with readings 2026-03-04 and 2026-04-03; not auto-selected |
-| A-03 | Candidates at 2026-03-01 (description), 2026-02-01 (comment), 2026-04-01 (later than issue creation 2026-03-15) | the 2026-04-01 candidate is discarded, order is 2026-02-01 then 2026-03-01, recommendation is 2026-02-01 |
-
-### 11.3 Cluster (`C-*`)
-
-| Id | Case | Expected |
-|---|---|---|
-| C-01 | Four records: A and B share model, lot, failure mode, 10 days apart; C shares model and lot but a different failure mode; D shares all three but is 100 days older | cluster contains A and B only, names both keys, and reports the shared triplet |
-
-### 11.4 Audit (`H-*`)
-
-| Id | Case | Expected |
-|---|---|---|
-| H-01 | Append three events, verify; then mutate the payload of event 2 in stored data and verify | first verify `valid: true`; second verify `valid: false` with `brokenAt: 2` |
-
-### 11.5 Urgency (`U-*`)
-
-| Id | Case | Expected |
-|---|---|---|
-| U-01 | Table of `(remainingDays)` covering every boundary: -1, 0, 2, 3, 5, 6, 10, 11, plus remaining 2 and 1 on a 2-day clock | breached, critical, critical, warning, warning, watch, watch, on-track, critical, critical |
-| U-02 | Worst urgency across a mix of confirmed and provisional clocks | provisional clocks are ignored; a complaint with only provisional clocks reports `undetermined` |
-
-### 11.6 Determination and escalation (`T-*`, `E-*`)
-
-Test ids are `T-*` so they do not collide with demo row ids.
-
-| Id | Case | Expected |
-|---|---|---|
-| T-01 | Facts: outcome `serious_injury`, `remedial_action_required: false`, US and EU | US clock `US_803_50_CALENDAR` 30 days, EU clock `EU_87_15DAY` 15 days, both confirmed, trace shows `US_803_53_WORKDAY` not applicable |
-| T-02 | Facts: `serious_public_health_threat: true` | EU clock `EU_87_2DAY`, trace shows the threat rule selected ahead of the 10 and 15 day rules |
-| T-03 | Facts: `outcome: no_harm`, `device_malfunction: false` | determination `not_reportable`, trace lists every rule with `applies: false`, no confirmed clocks created |
-| T-04 | One fact unconfirmed while the others are confirmed | decision engine treats it as absent and the trace names it as unconfirmed |
-| E-01 | Run escalation twice at the same `asOf` on D-04 after it crosses to `warning` | exactly one comment and one label change per clock; second run is a no-op |
-
----
-
-## 12. Requirements
-
-`M` = must ship. `S` = should ship. `C` = cut first.
-
-| Req | Priority | Requirement | Acceptance |
-|---|---|---|---|
-| REQ-001 | M | Start a complaint record from any Jira issue, seeded from the issue and with provisional clocks created immediately | Record exists in KVS after one click; provisional US and EU clocks visible |
-| REQ-002 | M | Persist and retrieve one record per issue key | Reload shows the same record; no cross-issue leakage |
-| REQ-003 | M | Record the awareness date with a reason and a source reference | Empty reason on a later date is rejected with `REASON_REQUIRED` |
-| REQ-004 | M | Awareness Archaeologist proposes earlier evidence dates with quotes, human confirms | A-01 to A-03 pass; D-08 demo story works |
-| REQ-005 | M | Evidence-linked fact suggestions, human confirms each, quote must be verbatim | Unconfirmed facts never reach decision; a non-substring quote is discarded |
-| REQ-006 | M | Deterministic rule engine over FDA and EU rule packs with full rule trace | D-01 to D-03 pass; trace is expandable in the UI |
-| REQ-007 | M | Clocks computed from the awareness date, per jurisdiction, provisional then confirmed, with urgency | G-01 to G-12, U-01 and U-02 pass |
-| REQ-008 | M | Gap-to-file readiness checklist | Missing items listed with why required; D-12 shows gaps |
-| REQ-009 | M | Critical-path advisory offered as options for Regulatory Affairs | Advisory names the gaps that gate filing and never instructs |
-| REQ-010 | M | Board page with tiles, urgency-sorted table, cluster badges | Sorted correctly; opens issues; demo banner |
-| REQ-011 | M | Cluster detector on model, lot and failure mode within 90 days | C-01 passes; D-05, D-09, D-11 badged |
-| REQ-012 | M | Hourly escalation with idempotent level tracking, label and comment | E-01 passes; `runEscalationNow` reproduces it |
-| REQ-013 | M | Hash-chained tamper-evident audit log with Verify | H-01 passes; Verify badge in the UI |
-| REQ-014 | S | Export the record as Markdown, optionally as a Jira comment | Markdown copies; comment posts once |
-| REQ-015 | M | Rovo agent with four GET actions, works in demo mode | Four actions resolve; prompt answers the four starter questions |
-| REQ-016 | M | Demo mode with 12 complaints and time travel, zero setup | Works on an empty site with no records |
-| REQ-017 | M | UI quality: loading, empty, error, text urgency, keyboard focus, safety footer | M9 checklist; no console errors |
-
----
-
-## 13. Non-goals
-
-- No regulatory submission, e-signature, or validated workflow.
-- No Confluence, Teamwork Graph, or Bitbucket modules.
-- No user management, roles, or permissions beyond Jira scopes.
-- No live external data feeds.
+- No approval workflow, e-signature or validated system of record.
+- No live external API calls; public evidence is a checked-in snapshot.
+- No Confluence, Teamwork Graph or Bitbucket modules.
 - No claim of 21 CFR Part 11 compliance or GxP validation.
-- No mobile-specific layout.

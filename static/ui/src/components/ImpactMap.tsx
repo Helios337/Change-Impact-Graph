@@ -4,7 +4,6 @@ type ImpactMapProps = {
   analysis: Analysis;
   selectedKey: string | null;
   onSelect: (key: string) => void;
-  siteUrl?: string;
 };
 
 type ClusterState = 'covered' | 'silent' | 'gap' | 'optional';
@@ -22,12 +21,14 @@ const SHORT_LABELS: Record<Category, string> = {
   'batch-record': 'Batch rec',
 };
 
+/** Theme-aware colours. SVG attributes cannot read CSS variables, so these go in style props. */
 const STATE_COLOR: Record<ClusterState, string> = {
-  covered: '#0c7a55',
-  silent: '#b37a00',
-  gap: '#6b778c',
-  optional: '#6554c0',
+  covered: 'var(--green-bold)',
+  silent: 'var(--amber-bold)',
+  gap: 'var(--slate-bold)',
+  optional: 'var(--purple)',
 };
+const RING = 'var(--surface-sunken)';
 
 const STATE_LABEL: Record<ClusterState, string> = {
   covered: 'covered',
@@ -43,7 +44,7 @@ const CENTER_Y = HEIGHT / 2;
 const RADIUS_X = 190;
 const RADIUS_Y = 145;
 
-export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMapProps) {
+export function ImpactMap({ analysis, selectedKey, onSelect }: ImpactMapProps) {
   const clusters = analysis.categories.filter(
     (category) => category.required || category.nodes.length > 0,
   );
@@ -72,7 +73,7 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
               y1={CENTER_Y}
               x2={x}
               y2={y}
-              stroke="#c1c7d0"
+              style={{ stroke: 'var(--border-strong)' }}
               strokeWidth="1"
               strokeDasharray="2 4"
               aria-hidden="true"
@@ -107,9 +108,9 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
                       y1={y}
                       x2={nodeX}
                       y2={nodeY}
-                      stroke={color}
+                      style={{ stroke: color }}
                       strokeWidth="1"
-                      strokeOpacity="0.35"
+                      strokeOpacity="0.45"
                       aria-hidden="true"
                     />
                     <RecordNode
@@ -120,7 +121,6 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
                       state={state}
                       selected={selectedKey === node.key}
                       onSelect={onSelect}
-                      siteUrl={siteUrl}
                     />
                   </g>
                 );
@@ -135,8 +135,7 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
                     height={20}
                     rx={2}
                     transform="rotate(45)"
-                    fill={color}
-                    stroke="#ffffff"
+                    style={{ fill: color, stroke: RING }}
                     strokeWidth="1"
                   />
                 ) : state === 'optional' ? (
@@ -146,15 +145,16 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
                     width={24}
                     height={24}
                     rx={4}
-                    fill={color}
-                    stroke="#ffffff"
+                    style={{ fill: color, stroke: RING }}
                     strokeWidth="1"
                   />
                 ) : (
                   <circle
                     r={13}
-                    fill={state === 'gap' ? '#f4f5f7' : color}
-                    stroke={state === 'gap' ? color : '#ffffff'}
+                    style={{
+                      fill: state === 'gap' ? 'var(--surface)' : color,
+                      stroke: state === 'gap' ? color : RING,
+                    }}
                     strokeWidth={state === 'gap' ? 1.5 : 1}
                     strokeDasharray={state === 'gap' ? '3 2' : undefined}
                   />
@@ -164,7 +164,7 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
                   dominantBaseline="middle"
                   fontSize="9"
                   fontWeight="700"
-                  fill={state === 'gap' ? '#42526e' : '#ffffff'}
+                  style={{ fill: state === 'gap' ? 'var(--muted)' : 'var(--text-inverse)' }}
                 >
                   {cluster.nodes.length > 0
                     ? cluster.nodes.length
@@ -175,7 +175,7 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
                 <text
                   className="category-label"
                   y={labelY}
-                  fill={state === 'gap' ? '#42526e' : '#5e6c84'}
+                  style={{ fill: state === 'gap' ? 'var(--text)' : 'var(--muted)' }}
                 >
                   {SHORT_LABELS[cluster.category]}
                 </text>
@@ -183,7 +183,7 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
                   <text
                     className="category-label"
                     y={labelY + 10}
-                    fill="#5e6c84"
+                    style={{ fill: 'var(--muted)' }}
                   >
                     +{overflow} more
                   </text>
@@ -194,7 +194,13 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
         })}
 
         <g>
-          <circle cx={CENTER_X} cy={CENTER_Y} r={36} fill="#172b4d" stroke="#ffffff" strokeWidth="3" />
+          <circle
+            cx={CENTER_X}
+            cy={CENTER_Y}
+            r={36}
+            style={{ fill: 'var(--root-fill)', stroke: RING }}
+            strokeWidth="3"
+          />
           <text x={CENTER_X} y={CENTER_Y - 2} className="root-label" fontSize="11">
             {analysis.change.key}
           </text>
@@ -205,9 +211,14 @@ export function ImpactMap({ analysis, selectedKey, onSelect, siteUrl }: ImpactMa
 
         {analysis.history.length > 0 && (
           <g transform="translate(14 14)">
-            <rect width="168" height="24" rx="12" fill="#ffebe6" stroke="#ff8f73" />
-            <circle cx="13" cy="12" r="3" fill="#c9372c" />
-            <text x="23" y="16" fontSize="9" fontWeight="700" fill="#bf2600">
+            <rect
+              width="168"
+              height="24"
+              rx="12"
+              style={{ fill: 'var(--red-soft)', stroke: 'var(--red-border)' }}
+            />
+            <circle cx="13" cy="12" r="3" style={{ fill: 'var(--red-bold)' }} />
+            <text x="23" y="16" fontSize="9" fontWeight="700" style={{ fill: 'var(--red-strong)' }}>
               {trim(historyLabel, 26)}
             </text>
           </g>
@@ -250,18 +261,11 @@ type RecordNodeProps = {
   state: ClusterState;
   selected: boolean;
   onSelect: (key: string) => void;
-  siteUrl?: string;
 };
 
-function RecordNode({ node, x, y, color, state, selected, onSelect, siteUrl }: RecordNodeProps) {
-  const activate = () => {
-    onSelect(node.key);
-    if (node.url) {
-      const href =
-        node.url.startsWith('/') && siteUrl ? `${siteUrl.replace(/\/$/, '')}${node.url}` : node.url;
-      window.open(href, '_blank', 'noopener,noreferrer');
-    }
-  };
+/** Selecting a node shows its details below the map; the detail card links to Jira. */
+function RecordNode({ node, x, y, color, state, selected, onSelect }: RecordNodeProps) {
+  const activate = () => onSelect(node.key);
 
   return (
     <g
@@ -280,7 +284,7 @@ function RecordNode({ node, x, y, color, state, selected, onSelect, siteUrl }: R
     >
       <title>{`${node.key} - ${node.summary} (${node.status})`}</title>
       <circle className="node-hit" r={10} fill="transparent" />
-      <circle r={6.5} fill={color} stroke="#ffffff" strokeWidth="1.5" />
+      <circle r={6.5} style={{ fill: color, stroke: RING }} strokeWidth="1.5" />
       <text className="node-label" y={15}>
         {trim(node.key, 12)}
       </text>

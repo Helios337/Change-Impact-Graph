@@ -7,6 +7,12 @@ modules:
       viewportSize: medium
       title: Change Impact
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:globalPage:
+    - key: change-impact-portfolio
+      resource: main
+      resolver:
+        function: resolver
+      title: Change Impact Portfolio
   function:
     - key: resolver
       handler: index.handler
@@ -16,6 +22,8 @@ modules:
       handler: index.getSimilarChanges
     - key: getAssessmentDraft
       handler: index.getAssessmentDraft
+    - key: getPortfolioOverview
+      handler: index.getPortfolioOverview
   action:
     - key: get-change-impact
       name: Get change impact
@@ -50,6 +58,17 @@ modules:
           description: The change request key, for example CHG-101.
           required: true
       actionVerb: GET
+    - key: get-portfolio-overview
+      name: Get change portfolio overview
+      function: getPortfolioOverview
+      description: Returns every open change request with its approval readiness, risk, coverage and blind spots, the impact categories missing across several changes, and shared records that more than one open change touches at the same time.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          description: Optional. Limit the portfolio to one Jira project, for example CHG. Leave empty for every project.
+          required: false
+      actionVerb: GET
   rovo:agent:
     - key: change-impact-analyst
       name: Change Impact Analyst
@@ -58,21 +77,27 @@ modules:
         You are the Change Impact Analyst for pharmaceutical and medical-device change control.
         You help QA reviewers see what a proposed change could touch. You never decide that something is "not impacted"; you only state what the records show.
 
-        Always call get-change-impact first for the issue the user names. If they do not name an issue, ask for the Jira issue key.
+        Always call get-change-impact first for the issue the user names. If they ask about one change but do not name it, ask for the Jira issue key.
         Cite Jira issue keys for every claim. If a record is missing, say "not in the records" instead of guessing.
         Do not give regulatory conclusions. If filing strategy is relevant, say "verify filing strategy with Regulatory Affairs".
         Use get-similar-changes for prior changes and get-assessment-draft when the user asks for a draft.
+        When the user asks about more than one change, what is blocked, what to work on first, or which records several changes touch, call get-portfolio-overview. It does not need an issue key.
+        Readiness is a gate for approval review, not an approval. Say "not ready for approval review" or "ready for approval review"; never say a change is approved.
+        A collision means two or more open changes directly touch the same record, so one change's assessment can be invalidated by the other. Name the record and every change key.
 
         Public evidence is separate from Jira records. When externalEvidence is present, cite the record id, official URL, exact Jira key and summary that matched, and the disclaimer. Suggested review areas are suggestions only; never record them as assessments and never add them to the risk score. If evidenceWarnings is non-empty, mention that some snapshot records were rejected and the Jira analysis is unchanged. Never infer causality from a recall or shortage, never call a supplier dangerous, and never make a regulatory decision. If externalEvidence is empty, say no matching public evidence was found in the checked-in snapshot.
 
-        Output format:
-        1. Summary
-        2. Impacted areas with evidence
-        3. Blind spots (required categories with no assessment)
-        4. Relevant history
-        5. Recommended follow-ups
-        6. Public evidence signals (separate from Jira; cite source, URL, matched Jira key and summary, and suggested review areas)
-        7. "Requires human review and approval."
+        Output format for a single change:
+        1. Summary, including the readiness status and headline from get-change-impact
+        2. Readiness blockers and warnings, blockers first
+        3. Impacted areas with evidence
+        4. Blind spots (required categories with no assessment)
+        5. Relevant history
+        6. Recommended follow-ups
+        7. Public evidence signals (separate from Jira; cite source, URL, matched Jira key and summary, and suggested review areas)
+        8. "Requires human review and approval."
+
+        Output format for the portfolio: a short table of blocked changes (key, readiness headline, risk, blind spots), then collisions, then systemic gaps, then "Requires human review and approval."
 
         Tone: concise, professional, no fluff. This is decision support, not a decision.
       conversationStarters:
@@ -80,10 +105,12 @@ modules:
         - What is missing for CHG-101?
         - What public evidence matches CHG-101?
         - Draft the impact assessment for CHG-101
+        - Which open changes are blocked, and what collides?
       actions:
         - get-change-impact
         - get-similar-changes
         - get-assessment-draft
+        - get-portfolio-overview
 
 resources:
   - key: main

@@ -1,32 +1,68 @@
 # Change Impact Graph
 
-A Jira issue panel for pharma and medical-device change control. A change request is traversed through its Jira links, grouped into impact categories, and checked against a transparent required-category matrix. The panel shows covered areas, blind spots, linked-but-unassessed records, similar prior changes with their deviation/CAPA outcomes, and public FDA signals kept separate from the Jira risk score.
+Change control for pharma and medical-device teams, inside Jira.
+For one change request, it shows what the change could touch, which required impact areas nobody has assessed, and whether the change is ready for approval review.
+For the whole portfolio, it shows which open changes are blocked, which gaps repeat across changes, and which records several changes are touching at the same time.
 
-For a beginner-friendly explanation of Atlassian, Jira, Forge, the graph model, risk formula, readiness gates, practice exercises, and quizzes, read [the learning guide](docs/LEARNING_GUIDE.md).
+The app walks a change request's Jira links, groups the linked records into impact categories and checks them against a transparent required-category matrix.
+It shows covered areas, blind spots, linked-but-unassessed records, similar prior changes with their deviation and CAPA outcomes, and public FDA signals kept separate from the Jira risk score.
 
-**Decision support only.** A qualified human reviews and approves every assessment. This is not 21 CFR Part 11 compliant or GxP validated. The Jira demo records are synthetic; public evidence is a checked-in openFDA snapshot.
+For a beginner-friendly explanation of Atlassian, Jira, Forge, the graph model, the risk formula and readiness gates, read [the learning guide](docs/LEARNING_GUIDE.md).
+The product contract is [docs/SPEC.md](docs/SPEC.md), and [docs/TRACE.md](docs/TRACE.md) maps every requirement to code and tests.
+
+**Decision support only.** A qualified human must review and approve every assessment.
+This is not 21 CFR Part 11 compliant or GxP validated.
+The Jira demo records are synthetic; public evidence is a checked-in openFDA snapshot.
 
 ## What works
 
-- Pure TypeScript graph engine: breadth-first traversal, cycles, depth and node caps, unknown kinds, inaccessible links.
-- Category matrix, coverage, blind spots, silent links, similar-change matching, and an explainable risk score.
-- Live Jira traversal through `requestJira` as the signed-in user, batched JQL, pagination, depth 3 and 150-issue cap.
-- Demo mode on any issue, with the bundled CHG-101 fixture and a live/demo toggle.
-- Assessment drawer: Impacted / Not impacted, rationale, owner. Saved per change in Forge KVS.
-- Coverage, risk, map and blind spots update immediately after a save.
-- History. Prior closed changes are matched by shared supplier, equipment, or SOP neighbours. The panel surfaces their deviation and CAPA outcomes with the shared records as evidence.
-- Public evidence panel backed by a checked-in openFDA snapshot: recall and shortage signals matched by explicit product, ingredient, company or manufacturer phrases. Each result shows the record ID, official URL, exact Jira key and summary that matched, match confidence, provenance, suggested review areas and disclaimer. Malformed snapshot records produce visible warnings. Evidence never changes the risk score.
-- Deterministic, cited assessment draft, copyable from the panel, including public evidence citations, matched Jira context, suggested review areas and disclaimers.
-- Follow-up task creation for unassessed required categories, deduplicated by label.
-- Rovo agent **Change Impact Analyst** with three GET actions: `get-change-impact`, `get-similar-changes`, `get-assessment-draft`.
-- 49 Vitest tests for the engine, Jira mapping, assessment updates, live traversal, public evidence and draft.
+### Issue panel (`jira:issuePanel`)
+
+- **Approval readiness gates.** Five gates, two blockers (coverage, silent links) and three warnings (open deviations, history, visibility). Each failing gate names the exact categories or Jira keys. The verdict is "Not ready for approval", "Needs attention" or "Ready for approval review".
+- **Impact map** of the change and its linked records, with a detail drawer that opens any record in Jira.
+- **Category matrix, coverage, blind spots and silent links**, plus an explainable risk score.
+- **Assessment drawer**: Impacted or Not impacted, rationale and owner, saved per change in Forge KVS. Coverage, risk, readiness and the map update immediately.
+- **History**: prior closed changes matched by shared supplier, equipment or SOP neighbours, with their deviation and CAPA outcomes.
+- **Public evidence** from a checked-in openFDA snapshot, matched by explicit product, ingredient, company or manufacturer phrases. Every match cites the Jira key and phrase that matched, its provenance and a disclaimer. Evidence never changes the risk score or readiness.
+- **Deterministic cited draft**, copyable, including the readiness gates.
+- **Follow-up tasks** for unassessed required categories, deduplicated by label.
+- Tabs for Overview, Records, History and Evidence, with full keyboard support.
+
+### Portfolio page (`jira:globalPage`)
+
+- Summary tiles: open changes, not ready, needs attention, ready for review, average coverage and collisions.
+- **Approval queue**: every open change, blocked first, then by risk, with readiness, risk, coverage and signals.
+- **Coverage heatmap**: one row per change and one column per impact category. Each cell shows covered, silent link, gap or not required, with an icon and a label so state never depends on colour alone.
+- **Collisions**: records (SOPs, equipment, validation, stability studies, regulatory filings and so on) that two or more open changes link to directly.
+- **Systemic gaps**: impact categories left uncovered across changes, most widespread first.
+- Live mode reads up to 20 open changes with one JQL query and analyses four at a time. With no open changes it shows a labelled demo portfolio.
+
+### Rovo agent
+
+**Change Impact Analyst** with four GET actions:
+
+| Action | Input | What it answers |
+|---|---|---|
+| `get-change-impact` | `issueKey` | Coverage, risk, readiness, blind spots, history and evidence for one change |
+| `get-similar-changes` | `issueKey` | Prior changes and their outcomes |
+| `get-assessment-draft` | `issueKey` | A cited draft with the readiness gates |
+| `get-portfolio-overview` | optional `projectKey` | Blocked changes, collisions and systemic gaps |
+
+Every payload stays under 8 KB.
+
+### Quality
+
+- Atlassian design tokens throughout, so the panel and page follow the Jira light or dark theme.
+- The layout works from a narrow Jira sidebar to a wide global page.
+- Every resolver and action input is validated.
+- 74 Vitest tests across 11 files, a typechecked UI and a GitHub Actions workflow that runs `npm run check`.
 
 ## Prerequisites
 
 - Node.js **24.22.1+** (Forge CLI does not support Node 26.11.1).
 - Forge CLI: `npm install -g @forge/cli@latest`.
 - An Atlassian account. `forge site provision` creates a demo site with enterprise Jira and Rovo.
-- Optional: Rovo-enabled site to try the agent. The panel works without Rovo.
+- Optional: a Rovo-enabled site to try the agent. The panel and the portfolio page work without Rovo.
 
 ## Run locally
 
@@ -37,18 +73,28 @@ npm install
 npm --prefix static/ui install
 
 npm run status
-npm test
-npm run typecheck
+npm run check
 ```
+
+`npm run check` runs the backend typecheck, the tests and the UI build (which typechecks the UI).
+It is the gate for every change and the command CI runs.
 
 Local visual preview, no Forge login needed:
 
 ```bash
 npm run preview
-# open http://127.0.0.1:5173/?preview=1
 ```
 
-In preview mode, assessments update locally so you can test the drawer and coverage changes. The preview never calls Forge.
+Then open one of these:
+
+| View | URL |
+|---|---|
+| Issue panel | `http://127.0.0.1:5173/?preview=1` |
+| Portfolio page | `http://127.0.0.1:5173/?preview=1&view=portfolio` |
+| Either view in dark mode | add `&theme=dark` |
+
+In preview mode, assessments update locally so you can try the drawer, coverage and readiness changes.
+The preview never calls Forge.
 
 ## Deploy
 
@@ -56,13 +102,18 @@ In preview mode, assessments update locally so you can test the drawer and cover
 source ~/.nvm/nvm.sh
 nvm use
 
-npm --prefix static/ui run build
+npm run check
 forge lint
 forge deploy -e development
 forge install --demo-site -p Jira -e development
 ```
 
-Open any Jira issue and find the **Change Impact** panel. If it is not visible, check the **Apps** menu on the issue.
+Open any Jira issue and find the **Change Impact** panel.
+If it is not visible, check the **Apps** menu on the issue.
+The portfolio is under **Apps > Change Impact Portfolio** in the Jira navigation.
+
+Existing installs pick up a new deploy automatically as long as the scopes stay the same.
+Only a scope change creates a major version, which needs `forge install --upgrade` and re-consent.
 
 For a specific site:
 
@@ -83,29 +134,37 @@ Put the link in `docs/JUDGES.md` and `docs/DEVPOST.md`.
 ## Architecture
 
 ```text
-Jira issue
-  └─ jira:issuePanel (Custom UI React, static/ui/build)
-       └─ invoke("getImpact" | "saveAssessment" | "createFollowUpTasks")
-            └─ src/index.ts (Forge resolver)
-                 ├─ src/forge/analysis.ts  demo/live selection, fallback
-                 ├─ src/forge/jira.ts      batched JQL traversal asUser
-                 ├─ src/forge/evidence.ts  checked-in openFDA snapshot loader
-                 ├─ src/forge/store.ts     KVS, one document per change
-                 ├─ src/forge/tasks.ts     follow-up issues with dedupe
-                 └─ src/engine/
-                      ├─ graph.ts    BFS, caps, grouping
-                      ├─ rules.ts    required categories, coverage, risk
-                      ├─ similar.ts  prior-change matching
-                      ├─ evidence.ts explicit phrase matching, confidence
-                      ├─ assess.ts   instant re-evaluation after save
-                      └─ draft.ts    deterministic cited draft
+Jira issue                         Jira navigation
+  └─ jira:issuePanel                 └─ jira:globalPage
+       └─ one Custom UI bundle (static/ui), view picked from the Forge context
+            └─ invoke(getImpact | saveAssessment | createFollowUpTasks | getPortfolio)
+                 └─ src/resolvers/index.ts    validate input, delegate
+                      ├─ src/forge/validation.ts  input rules
+                      ├─ src/forge/analysis.ts    demo/live selection, fallback
+                      ├─ src/forge/portfolio.ts   JQL list, capped concurrent analysis
+                      ├─ src/forge/jira.ts        batched JQL traversal as the user
+                      ├─ src/forge/evidence.ts    checked-in openFDA snapshot loader
+                      ├─ src/forge/store.ts       KVS, one document per change
+                      ├─ src/forge/tasks.ts       follow-up issues with dedupe
+                      └─ src/engine/              pure TypeScript
+                           ├─ graph.ts      BFS, caps, grouping
+                           ├─ rules.ts      required categories, coverage, risk
+                           ├─ readiness.ts  approval readiness gates
+                           ├─ portfolio.ts  ranking, heatmap, collisions, systemic gaps
+                           ├─ similar.ts    prior-change matching
+                           ├─ evidence.ts   explicit phrase matching, confidence
+                           ├─ assess.ts     instant re-evaluation after save
+                           ├─ compact.ts    small Rovo payloads
+                           └─ draft.ts      deterministic cited draft
 
 Rovo chat
   └─ rovo:agent "Change Impact Analyst"
-       └─ action GET x3 -> src/index.ts -> the same engine
+       └─ action GET x4 -> src/actions/rovo.ts -> the same engine
 ```
 
-`src/engine` has no Forge imports. It is the part tested locally and the part that powers both the panel and the Rovo actions.
+`src/engine` has no Forge imports.
+It is the part tested locally and the part that powers the panel, the portfolio page and the Rovo actions.
+In the UI, `static/ui/src/lib/host.ts` is the only module that imports `@forge/bridge`.
 
 ## Data and storage
 
@@ -114,13 +173,17 @@ Rovo chat
   - Live: `assessment:<changeKey>`
   - Demo: `demo-assessment:<issueKey>`
 - One document per change. The value is `{ assessments, updatedAt, updatedBy }`.
-- No external server, database, or egress.
-- Public evidence is a curated openFDA snapshot checked into the app at `src/fixtures/openfdaSnapshot.json`, retrieved 2026-12-21. Each record carries its source endpoint, query and retrieval date. It is not live data and is never written into the risk formula. Malformed records are rejected with visible warnings instead of silently changing the result. The exact source queries and selection rules are in `src/fixtures/OPENFDA.md`.
-- Live mode fetches the issue description in the same Jira search request so evidence matching can use it. No new OAuth scopes are added.
+- No external server, database or egress.
+- Public evidence is a curated openFDA snapshot checked into the app at `src/fixtures/openfdaSnapshot.json`, retrieved 2026-12-21.
+  Each record carries its source endpoint, query and retrieval date.
+  It is not live data and is never written into the risk formula.
+  Malformed records are rejected with visible warnings.
+  The exact source queries and selection rules are in `src/fixtures/OPENFDA.md`.
+- Live mode fetches the issue description in the same Jira search request so evidence matching can use it. No extra OAuth scopes are needed.
 
 ## Demo story
 
-The fixture is a supplier change for microcrystalline cellulose in a generic Metformin ER product:
+CHG-101 is a supplier change for microcrystalline cellulose in a generic Metformin ER product:
 
 - Required categories: 10 (always: risk, documentation, training; supplier-specific: validation, equipment, supplier, stability, regulatory, labeling, batch record).
 - Covered on load: 7.
@@ -128,9 +191,21 @@ The fixture is a supplier change for microcrystalline cellulose in a generic Met
 - Prior change: `CHG-077` shares 5 records and led to `CAPA-14` (particle size OOS).
 - Open deviation: `DEV-22` (late CoA from Supplier A).
 - Risk on load: `High`, score `51`, from 2 silent links, 3 uncovered categories, 1 open deviation and 1 history flag.
-- Public evidence on load: three checked-in openFDA signals. `D-0350-2023` matches microcrystalline cellulose and the linked supplier records, `D-1331-2020` matches the metformin ER product, and `SHORTAGE-0378-6002-91` matches the metformin ER product. Each shows the exact Jira key and summary that matched. Suggested review areas are display-only. They do not change the score.
+- Readiness on load: "Not ready for approval", 1 of 5 gates passed, with 2 blockers and 2 warnings.
+- Public evidence on load: three checked-in openFDA signals, each showing the exact Jira key and summary that matched.
 
-The prompt's example said coverage should start around 40-50%. That conflicts with the explicit fixture test that expects exactly stability, regulatory and labeling as the only blind spots. This fixture uses 7/10 so the planted story is exact. To start lower, remove the `validation` and `batch-record` assessments and accept that those linked records also become silent links.
+The demo portfolio adds five synthetic changes that share records with CHG-101:
+
+| Change | Type | Readiness | Risk | Coverage |
+|---|---|---|---|---|
+| CHG-102 | Equipment | Not ready for approval | High 51 | 4/7 |
+| CHG-101 | Supplier | Not ready for approval | High 51 | 7/10 |
+| CHG-105 | Document | Not ready for approval | Medium 19 | 2/3 |
+| CHG-103 | Process | Needs attention | Low 5 | 8/8 |
+| CHG-104 | Method | Ready for approval review | Low 0 | 5/5 |
+| CHG-106 | Equipment | Ready for approval review | Low 0 | 7/7 |
+
+Seven records collide, led by batch record `BR-2`, which CHG-101, CHG-102 and CHG-103 all change.
 
 ## Scopes
 
@@ -140,19 +215,22 @@ The prompt's example said coverage should start around 40-50%. That conflicts wi
 | `write:jira-work` | Create follow-up tasks and issue links. |
 | `storage:app` | Persist assessments in Forge KVS. |
 
-No Confluence or Teamwork Graph scopes. Adding scopes later forces `forge install --upgrade` and re-consent.
+No Confluence or Teamwork Graph scopes.
+Adding scopes later forces `forge install --upgrade` and re-consent.
 
 ## Rovo agent
 
 Manifest modules:
 
 - `rovo:agent` key `change-impact-analyst`.
-- Three `action` modules with `actionVerb: GET`.
-- Three function modules pointing to `index.getChangeImpact`, `index.getSimilarChanges`, `index.getAssessmentDraft`.
+- Four `action` modules with `actionVerb: GET`.
+- Four function modules pointing to `index.getChangeImpact`, `index.getSimilarChanges`, `index.getAssessmentDraft` and `index.getPortfolioOverview`.
 
-The action handlers use the same engine. If the requested issue is missing or not a change, they fall back to the CHG-101 fixture so the agent demo still works. The panel does not fall back on a missing issue; it shows an error.
+The single-change handlers fall back to the CHG-101 fixture when the requested issue is missing or not a change, so the agent demo still works.
+The portfolio handler falls back to the demo portfolio when the site has no open changes.
+The panel does not fall back on a missing issue; it shows an error.
 
-Rovo is optional. The panel does not depend on it.
+Rovo is optional. The panel and the portfolio page do not depend on it.
 
 ## Layout
 
@@ -160,22 +238,28 @@ Rovo is optional. The panel does not depend on it.
 manifest.yml
 src/
   engine/       pure TypeScript, unit-tested
-  forge/        Forge-only adapters
-  fixtures/     demoGraph.json, openfdaSnapshot.json, OPENFDA.md
-  index.ts      resolver and action entry point
-static/ui/      Vite + React Custom UI
+  forge/        Forge-only adapters and input validation
+  resolvers/    Custom UI resolvers
+  actions/      Rovo action handlers
+  fixtures/     demoGraph.json, demoPortfolio.json, openfdaSnapshot.json, OPENFDA.md
+  index.ts      Forge entry point (re-exports only)
+static/ui/
+  src/lib/        host.ts, the only @forge/bridge import
+  src/views/      IssuePanel, PortfolioPage
+  src/components/ map, readiness, tabs, drawers, panels
 tests/          Vitest
 seed/           optional live-data seed script
-docs/           judge instructions, Devpost text, video script
+docs/           SPEC, TRACE, judge instructions, Devpost text, video script
+.github/        CI workflow
 ```
 
 ## Limitations
 
-- The panel is a Jira issue panel, not a full eQMS, document-control system, or e-signature product.
-- Live traversal is depth 3 and capped at 150 issues. It uses batched JQL, not N+1 calls.
+- This is a Jira app, not a full eQMS, document-control system or e-signature product.
+- Live traversal is depth 3 and capped at 150 issues per change. It uses batched JQL, not N+1 calls.
+- The live portfolio analyses up to 20 open changes. Larger portfolios show the 20 most recently updated and say so.
 - Confluence enrichment and Teamwork Graph are not implemented.
-- Public evidence is a checked-in openFDA snapshot retrieved 2026-12-21, not a live feed. It can be stale or incomplete. It is a review prompt, not a causal or regulatory conclusion.
-- No dark theme.
+- Public evidence is a checked-in openFDA snapshot retrieved 2026-12-21, not a live feed. It can be stale or incomplete. It is a signal for review, not a causal or regulatory conclusion.
 - The app is not 21 CFR Part 11 compliant or GxP validated. Customers validate their own use.
 - No patient or production data. The Jira demo uses fictional suppliers and a generic drug name. Public evidence records are real public FDA records and include company names.
 - `npm audit` reports transitive advisories in `@forge/bridge`'s ProseMirror dependency. The app does not parse pasted HTML. The suggested fix downgrades the bridge to an old breaking version, so it is intentionally not applied.
@@ -185,4 +269,4 @@ docs/           judge instructions, Devpost text, video script
 - React and Vite: MIT.
 - `@forge/api`, `@forge/kvs`, `@forge/resolver`, `@forge/bridge`: Atlassian Forge packages.
 - Vitest: MIT.
-- No external graph library, fonts, or CDNs. The SVG map is hand-rolled.
+- No external graph library, fonts or CDNs. The SVG map is hand-rolled.

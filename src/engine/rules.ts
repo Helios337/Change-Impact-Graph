@@ -4,6 +4,7 @@ import {
   requiredBecause,
   requiredCategories,
 } from './categories';
+import { evaluateReadiness } from './readiness';
 import type {
   Analysis,
   Assessment,
@@ -31,6 +32,7 @@ export type Evaluation = Pick<
   | 'blindSpots'
   | 'silentLinks'
   | 'risk'
+  | 'readiness'
 >;
 
 export function isCovered(assessment: Assessment | undefined): boolean {
@@ -106,6 +108,12 @@ export function evaluateImpact(input: EvaluateInput): Evaluation {
     blindSpots,
     silentLinks,
     risk,
+    readiness: evaluateReadiness({
+      graph: input.graph,
+      blindSpots,
+      silentLinks,
+      history: input.history,
+    }),
   };
 }
 
