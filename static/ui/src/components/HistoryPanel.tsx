@@ -1,54 +1,40 @@
 import type { SimilarChange } from '@engine/types';
+import { Lozenge } from './Lozenge';
 
 export function HistoryPanel({ history }: { history: SimilarChange[] }) {
+  if (history.length === 0) {
+    return <p className="empty">No similar closed changes found.</p>;
+  }
   return (
-    <section className="card history-card" aria-labelledby="history-heading">
-      <div className="section-heading">
-        <h2 id="history-heading">Prior changes</h2>
-        <span className="count-pill">{history.length}</span>
-      </div>
-
-      {history.length === 0 ? (
-        <p className="muted">No similar closed changes found.</p>
-      ) : (
-        <ul className="history-list">
-          {history.map((item) => (
-            <li key={item.key} className="history-item">
-              <div className="history-top">
-                <strong>{item.key}</strong>
-                <span className="muted">{Math.round(item.score * 100)}% overlap</span>
-              </div>
-              <p>{item.summary}</p>
-              <div className="chip-row">
-                <span className="chip chip-muted">{item.status}</span>
-                {item.closedAt && <span className="chip chip-muted">Closed {item.closedAt}</span>}
-              </div>
-              <div className="shared">
-                <span className="muted">Shared records:</span>
-                {item.sharedNodes.map((key) => (
-                  <span key={key} className="chip chip-shared">
-                    {key}
-                  </span>
+    <ul className="entries">
+      {history.map((item) => (
+        <li key={item.key} className="entry">
+          <h3 className="entry-title">
+            {item.key} {item.summary}
+          </h3>
+          <p className="entry-meta">
+            <Lozenge>{item.status}</Lozenge>
+            {item.closedAt && <span>Closed {item.closedAt}</span>}
+            <span>{Math.round(item.score * 100)}% of linked records in common</span>
+          </p>
+          {item.outcomes.length > 0 && (
+            <div className="entry-block">
+              <h4>What happened next</h4>
+              <ul>
+                {item.outcomes.map((outcome) => (
+                  <li key={outcome.key}>
+                    <strong>{outcome.key}</strong> {outcome.summary} ({outcome.status})
+                  </li>
                 ))}
-              </div>
-              {item.outcomes.length > 0 && (
-                <div className="outcomes">
-                  <div className="outcomes-label">Outcome</div>
-                  {item.outcomes.map((outcome) => (
-                    <div key={outcome.key} className="outcome">
-                      <span className="outcome-dot" aria-hidden="true" />
-                      <span>
-                        <strong>{outcome.key}</strong> {outcome.summary}{' '}
-                        <span className="muted">({outcome.status})</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+              </ul>
+            </div>
+          )}
+          <div className="entry-block">
+            <h4>Shared records</h4>
+            <p>{item.sharedNodes.join(', ')}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

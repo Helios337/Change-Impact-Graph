@@ -1,85 +1,68 @@
-import type { Category, CategoryAnalysis, GraphNode } from '@engine/types';
+import type { CategoryAnalysis, GraphNode } from '@engine/types';
+import { openIssue } from '../lib/host';
+import { summaryWithoutKey } from '../lib/text';
+import { Lozenge } from './Lozenge';
 
 export function RecordsPanel({
   categories,
-  onAssess,
   unclassified = [],
 }: {
   categories: CategoryAnalysis[];
-  onAssess?: (category: Category) => void;
   unclassified?: GraphNode[];
 }) {
-  const withRecords = categories.filter((category) => category.nodes.length > 0);
-  const total = withRecords.reduce((count, category) => count + category.nodes.length, 0);
+  const rows = [
+    ...categories.flatMap((area) => area.nodes.map((node) => ({ node, area: area.label }))),
+    ...unclassified.map((node) => ({ node, area: 'Unclassified' })),
+  ];
+
+  if (rows.length === 0) {
+    return <p className="empty">No linked records yet. Link records to this change in Jira.</p>;
+  }
 
   return (
-    <section className="card records-card" aria-labelledby="records-heading">
-      <div className="section-heading">
-        <h2 id="records-heading">Records</h2>
-        <span className="muted">{total} linked</span>
-      </div>
-
-      {withRecords.length === 0 ? (
-        <p className="muted">No linked records yet. Link records to this change in Jira.</p>
-      ) : (
-        withRecords.map((category) => (
-          <details key={category.category} className="record-group">
-            <summary>
-              <span>{category.label}</span>
-              <span className="record-summary-right">
-                {category.required && (
-                  <span className={`status-dot status-${category.status}`} aria-hidden="true" />
-                )}
-                <span className="record-count">{category.nodes.length}</span>
-                {onAssess && (
-                  <button
-                    type="button"
-                    className="record-assess"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      onAssess(category.category);
-                    }}
-                  >
-                    Assess
-                  </button>
-                )}
-              </span>
-            </summary>
-            <ul>
-              {category.nodes.map((node) => (
-                <li key={node.key}>
-                  <div className="record-key">{node.key}</div>
-                  <div>{node.summary}</div>
-                  <div className="muted">{node.status}</div>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))
-      )}
-
-      {unclassified.length > 0 && (
-        <details className="record-group">
-          <summary>
-            <span>Unclassified</span>
-            <span className="record-count">{unclassified.length}</span>
-          </summary>
-          <p className="muted">
-            These linked issues have no <code>kind-*</code> label. Add one to place them in an impact
-            category.
-          </p>
-          <ul>
-            {unclassified.map((node) => (
-              <li key={node.key}>
-                <div className="record-key">{node.key}</div>
-                <div>{node.summary}</div>
-                <div className="muted">{node.status}</div>
-              </li>
+    <>
+      <div className="table-scroll">
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Key</th>
+              <th scope="col">Summary</th>
+              <th scope="col">Impact area</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ node, area }) => (
+              <tr key={`${area}-${node.key}`}>
+                <th scope="row">
+                  <IssueKey node={node} />
+                </th>
+                <td>{summaryWithoutKey(node.key, node.summary)}</td>
+                <td>{area}</td>
+                <td>
+                  <Lozenge>{node.status}</Lozenge>
+                </td>
+              </tr>
             ))}
-          </ul>
-        </details>
+          </tbody>
+        </table>
+      </div>
+      {unclassified.length > 0 && (
+        <p className="empty">
+          Unclassified records have no <code>kind-*</code> label. Add one in Jira to place them in an
+          impact area.
+        </p>
       )}
-    </section>
+    </>
+  );
+}
+
+function IssueKey({ node }: { node: GraphNode }) {
+  return node.source === 'jira' ? (
+    <button type="button" className="link" onClick={() => void openIssue(node.key)}>
+      {node.key}
+    </button>
+  ) : (
+    <>{node.key}</>
   );
 }

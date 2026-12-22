@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { applyAssessment } from '@engine/assess';
 import { buildAssessmentDraft } from '@engine/draft';
-import type { Analysis, Assessment, AssessmentStatus, Category } from '@engine/types';
-import { AssessmentDrawer } from '../components/AssessmentDrawer';
-import { BlindSpots } from '../components/BlindSpots';
-import { CoverageRing } from '../components/CoverageRing';
+import type { Analysis, Assessment } from '@engine/types';
+import type { SaveAssessment } from '../components/AssessmentForm';
+import { Button } from '../components/Button';
+import { Coverage } from '../components/Coverage';
 import { ExternalEvidencePanel } from '../components/ExternalEvidencePanel';
 import { HistoryPanel } from '../components/HistoryPanel';
-import { Icon } from '../components/Icon';
 import { ImpactMap } from '../components/ImpactMap';
-import { NodeDetail } from '../components/NodeDetail';
-import { ReadinessCard } from '../components/ReadinessCard';
+import { Lozenge } from '../components/Lozenge';
+import { ReadinessChecks, ReadinessMessage } from '../components/Readiness';
 import { RecordsPanel } from '../components/RecordsPanel';
-import { RiskBadge } from '../components/RiskBadge';
-import { ErrorState, Loading, SafetyFooter } from '../components/States';
+import { Risk } from '../components/Risk';
+import { DataNotes, ErrorState, InlineError, LiveUnavailable, Loading, SafetyFooter } from '../components/States';
 import { TabPanel, Tabs } from '../components/Tabs';
 import { call, copyText, errorMessage, isPreview, openPortfolio } from '../lib/host';
 
@@ -24,9 +23,9 @@ export function IssuePanel({ issueKey }: { issueKey?: string }) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [liveUnavailable, setLiveUnavailable] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>('overview');
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [assessCategory, setAssessCategory] = useState<Category | null>(null);
+  const [savedMessage, setSavedMessage] = useState('');
   const [copied, setCopied] = useState(false);
   const [creatingTasks, setCreatingTasks] = useState(false);
   const [confirmingTasks, setConfirmingTasks] = useState(false);
@@ -34,22 +33,24 @@ export function IssuePanel({ issueKey }: { issueKey?: string }) {
   const [taskError, setTaskError] = useState<string | null>(null);
 
   const load = useCallback(
-    async (demoMode: boolean) => {
+    async (demoMode: boolean): Promise<Analysis | null> => {
       setLoading(true);
       setError(null);
       try {
         if (preview) {
           const { previewAnalysis } = await import('../preview');
           setAnalysis(previewAnalysis);
-        } else {
-          if (!issueKey) {
-            throw new Error('Open this panel from a Jira issue.');
-          }
-          setAnalysis(await call<Analysis>('getImpact', { issueKey, demoMode }));
+          return previewAnalysis;
         }
-        setSelectedKey(null);
+        if (!issueKey) {
+          throw new Error('Open this panel from a Jira work item.');
+        }
+        const next = await call<Analysis>('getImpact', { issueKey, demoMode });
+        setAnalysis(next);
+        return next;
       } catch (loadError) {
         setError(errorMessage(loadError, 'Could not load the impact map. Refresh the page and try again.'));
+        return null;
       } finally {
         setLoading(false);
       }
@@ -61,17 +62,21 @@ export function IssuePanel({ issueKey }: { issueKey?: string }) {
     void load(false);
   }, [load]);
 
-  async function save(
-    status: Exclude<AssessmentStatus, 'not-assessed'>,
-    rationale: string,
-    owner: string,
-  ) {
-    if (!analysis || !assessCategory) {
+  async function toggleMode(useDemo: boolean) {
+    setLiveUnavailable(null);
+    const next = await load(useDemo);
+    if (!useDemo && next?.mode === 'demo') {
+      setLiveUnavailable(next.notes[0] ?? 'Live data is not available, so demo data is shown.');
+    }
+  }
+
+  const save: SaveAssessment = async (area, status, rationale, owner) => {
+    if (!analysis) {
       return;
     }
     const saved = preview
       ? ({
-          category: assessCategory,
+          category: area.category,
           status,
           rationale,
           owner: owner || undefined,
@@ -81,14 +86,17 @@ export function IssuePanel({ issueKey }: { issueKey?: string }) {
       : await call<Assessment>('saveAssessment', {
           issueKey,
           demoMode: analysis.mode === 'demo',
-          category: assessCategory,
+          category: area.category,
           status,
           rationale,
           owner,
         });
-    setAnalysis(applyAssessment(analysis, saved));
-    setAssessCategory(null);
-  }
+    const next = applyAssessment(analysis, saved);
+    setAnalysis(next);
+    setSavedMessage(
+      `${area.label} saved. ${next.coverage.covered} of ${next.coverage.total} areas assessed, risk ${next.risk.band} ${next.risk.score}.`,
+    );
+  };
 
   async function copyDraft() {
     if (!analysis) {
@@ -131,84 +139,83 @@ export function IssuePanel({ issueKey }: { issueKey?: string }) {
     return <Loading label="Loading impact map" />;
   }
 
-  const selected = selectedKey
-    ? analysis.graph.nodes.find((node) => node.key === selectedKey) ?? null
-    : null;
-  const currentCategory = assessCategory
-    ? analysis.categories.find((category) => category.category === assessCategory) ?? null
-    : null;
-  const recordCount = analysis.categories.reduce((sum, category) => sum + category.nodes.length, 0);
-  const evidenceCount = (analysis.externalEvidence ?? []).length;
   const isDemo = analysis.mode === 'demo';
+  const gaps = analysis.blindSpots.length;
+  const recordCount =
+    analysis.categories.reduce((sum, area) => sum + area.nodes.length, 0) +
+    analysis.graph.unclassified.length;
+  const evidence = analysis.externalEvidence ?? [];
+  const taskLabel = `${gaps} follow-up task${gaps === 1 ? '' : 's'}`;
 
   return (
     <div className={`app app-panel${loading ? ' app-loading' : ''}`} aria-busy={loading}>
-      <header className="case-header">
-        <div className="case-header-top">
-          <div className="title-copy">
-            <div className="eyebrow">Change Impact Graph</div>
-            <h1>{analysis.change.key}</h1>
-            <p>{analysis.change.summary}</p>
-          </div>
-          <div className="case-score">
-            <CoverageRing
-              covered={analysis.coverage.covered}
-              total={analysis.coverage.total}
-              percent={analysis.coverage.percent}
-            />
-            <RiskBadge risk={analysis.risk} />
-          </div>
+      <header className="bar">
+        <div className="bar-copy">
+          {isDemo ? (
+            <>
+              <h1>
+                {analysis.change.key} {analysis.change.summary}
+              </h1>
+              <p className="subtle">
+                <Lozenge tone="information">Demo data</Lozenge>{' '}
+                {preview || issueKey === 'CHG-101'
+                  ? 'Synthetic records, not from Jira.'
+                  : `Synthetic records, not from Jira. Showing CHG-101 on ${issueKey}.`}
+              </p>
+            </>
+          ) : (
+            <p className="subtle">
+              {analysis.change.changeTypeLabel} with {recordCount} linked record
+              {recordCount === 1 ? '' : 's'}
+            </p>
+          )}
         </div>
-        <div className="chip-row">
-          <span className="chip chip-type">{analysis.change.changeTypeLabel}</span>
-          <span className="chip chip-status">{analysis.change.status}</span>
-          <span className={`chip ${isDemo ? 'chip-demo' : 'chip-live'}`}>
-            {isDemo ? 'Demo data' : 'Live data'}
-          </span>
-          <span className="case-facts">
-            <span className="case-fact">{analysis.graph.nodes.length} issues</span>
-            <span className="case-fact">{analysis.blindSpots.length} blind spots</span>
-            <span className="case-fact">{evidenceCount} public signals</span>
-          </span>
+        <div className="button-group">
+          {!preview && (
+            <Button appearance="subtle" onClick={() => void toggleMode(!isDemo)} disabled={loading}>
+              {isDemo ? 'Use live data' : 'Use demo data'}
+            </Button>
+          )}
+          <Button appearance="subtle" onClick={() => void openPortfolio()}>
+            Portfolio
+          </Button>
+          <Button onClick={() => void copyDraft()}>
+            {copied ? 'Draft copied' : 'Copy assessment draft'}
+          </Button>
         </div>
       </header>
 
-      <div className={`mode-banner ${isDemo ? 'mode-banner-demo' : 'mode-banner-live'}`} role="status">
-        <div className="banner-copy">
-          <span className="banner-label">{isDemo ? 'Demo scenario' : 'Live Jira data'}</span>
-          <span>
-            {isDemo
-              ? issueKey === 'CHG-101' || preview
-                ? 'Synthetic CHG-101 data.'
-                : `Synthetic data. Showing CHG-101 on ${issueKey}.`
-              : `${analysis.graph.nodes.length} issues in view. Assessments are saved for this change.`}
-          </span>
-        </div>
-        <div className="banner-actions">
-          <button type="button" className="banner-action" onClick={() => void openPortfolio()}>
-            <Icon name="grid" size={12} />
-            Portfolio
-          </button>
-          {!preview && (
-            <button
-              type="button"
-              className="banner-action"
-              onClick={() => void load(!isDemo)}
-              disabled={loading}
-            >
-              {isDemo ? 'Use live data' : 'Use demo data'}
-            </button>
-          )}
-        </div>
-      </div>
+      {error && <InlineError>{error}</InlineError>}
+      {liveUnavailable && <LiveUnavailable reason={liveUnavailable} />}
 
-      {error && (
-        <div className="inline-error" role="alert">
-          {error}
-        </div>
-      )}
+      <section className="verdict" aria-labelledby="readiness-heading">
+        <ReadinessMessage readiness={analysis.readiness} />
+        <dl className="facts">
+          <div>
+            <dt>Areas assessed</dt>
+            <dd>
+              <Coverage {...analysis.coverage} />
+            </dd>
+          </div>
+          <div>
+            <dt>Risk score</dt>
+            <dd title={analysis.risk.formula}>
+              <Risk band={analysis.risk.band} score={analysis.risk.score} />
+            </dd>
+          </div>
+          <div>
+            <dt>Gates passed</dt>
+            <dd>
+              {analysis.readiness.passed} of {analysis.readiness.total}
+            </dd>
+          </div>
+        </dl>
+        <ReadinessChecks readiness={analysis.readiness} />
+      </section>
 
-      <ReadinessCard readiness={analysis.readiness} />
+      <p className="visually-hidden" role="status">
+        {savedMessage}
+      </p>
 
       <Tabs<TabId>
         idPrefix="panel"
@@ -216,117 +223,81 @@ export function IssuePanel({ issueKey }: { issueKey?: string }) {
         active={tab}
         onChange={setTab}
         items={[
-          { id: 'overview', label: 'Overview', count: analysis.blindSpots.length, tone: 'warning' },
+          { id: 'overview', label: 'Impact map' },
           { id: 'records', label: 'Records', count: recordCount },
           { id: 'history', label: 'History', count: analysis.history.length },
-          { id: 'evidence', label: 'Evidence', count: evidenceCount },
+          { id: 'evidence', label: 'Evidence', count: evidence.length },
         ]}
       />
 
       <TabPanel idPrefix="panel" id="overview" active={tab === 'overview'}>
-        <div className="overview-grid">
-          <section className="card map-card" aria-labelledby="map-heading">
-            <div className="section-heading">
-              <h2 id="map-heading">Impact map</h2>
-              <span className="muted">Select a record for details</span>
-            </div>
-            <ImpactMap analysis={analysis} selectedKey={selectedKey} onSelect={setSelectedKey} />
-            {selected && <NodeDetail node={selected} onClose={() => setSelectedKey(null)} />}
-          </section>
-          <BlindSpots blindSpots={analysis.blindSpots} onAssess={setAssessCategory} />
+        <div className="toolbar">
+          <h2>{gaps === 0 ? 'Every required area is assessed' : `${gaps} blind spot${gaps === 1 ? '' : 's'} to assess`}</h2>
+          {!isDemo && gaps > 0 && !confirmingTasks && (
+            <Button
+              compact
+              disabled={creatingTasks}
+              onClick={() => {
+                setTaskMessage(null);
+                setTaskError(null);
+                setConfirmingTasks(true);
+              }}
+            >
+              {creatingTasks ? 'Creating tasks' : `Create ${taskLabel}`}
+            </Button>
+          )}
         </div>
+        {confirmingTasks && !isDemo && (
+          <div className="message message-information" role="alertdialog" aria-label="Confirm follow-up tasks">
+            <p className="message-body">
+              This creates {taskLabel} in this project, one for each blind spot, linked to this
+              change.
+            </p>
+            <div className="button-group">
+              <Button
+                autoFocus
+                compact
+                appearance="primary"
+                onClick={() => {
+                  setConfirmingTasks(false);
+                  void createTasks();
+                }}
+              >
+                Create tasks
+              </Button>
+              <Button compact appearance="subtle" onClick={() => setConfirmingTasks(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+        {taskMessage && (
+          <p className="task-result" role="status">
+            {taskMessage}
+          </p>
+        )}
+        {taskError && <InlineError>{taskError}</InlineError>}
+        <ImpactMap analysis={analysis} onSave={save} />
       </TabPanel>
       <TabPanel idPrefix="panel" id="records" active={tab === 'records'}>
-        <RecordsPanel
-          categories={analysis.categories}
-          onAssess={setAssessCategory}
-          unclassified={analysis.graph.unclassified}
-        />
+        <RecordsPanel categories={analysis.categories} unclassified={analysis.graph.unclassified} />
       </TabPanel>
       <TabPanel idPrefix="panel" id="history" active={tab === 'history'}>
         <HistoryPanel history={analysis.history} />
       </TabPanel>
       <TabPanel idPrefix="panel" id="evidence" active={tab === 'evidence'}>
         <ExternalEvidencePanel
-          items={analysis.externalEvidence ?? []}
+          items={evidence}
           meta={analysis.evidenceMeta}
           warnings={analysis.evidenceWarnings ?? []}
         />
       </TabPanel>
 
-      <section className="actions-bar" aria-label="Assessment actions">
-        <div className="actions-buttons">
-          <button type="button" onClick={copyDraft}>
-            {copied ? 'Draft copied' : 'Copy assessment draft'}
-          </button>
-          {analysis.mode === 'live' && analysis.blindSpots.length > 0 && (
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => {
-                setTaskMessage(null);
-                setTaskError(null);
-                setConfirmingTasks(true);
-              }}
-              disabled={creatingTasks}
-            >
-              {creatingTasks
-                ? 'Creating tasks...'
-                : `Create ${analysis.blindSpots.length} follow-up task${analysis.blindSpots.length === 1 ? '' : 's'}`}
-            </button>
-          )}
-        </div>
-        <span className="actions-hint muted">
-          Ask the <strong>Change Impact Analyst</strong> in Rovo chat to explain the gaps.
-        </span>
-      </section>
-
-      {taskMessage && <p className="success-text">{taskMessage}</p>}
-      {taskError && <p className="error-text">{taskError}</p>}
-
-      {confirmingTasks && analysis.mode === 'live' && (
-        <div className="confirm-bar" role="alertdialog" aria-label="Confirm follow-up tasks">
-          <span>
-            Create {analysis.blindSpots.length} follow-up task
-            {analysis.blindSpots.length === 1 ? '' : 's'} in this project?
-          </span>
-          <div className="confirm-actions">
-            <button type="button" className="button-secondary" onClick={() => setConfirmingTasks(false)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmingTasks(false);
-                void createTasks();
-              }}
-            >
-              Create tasks
-            </button>
-          </div>
-        </div>
-      )}
-
-      {analysis.notes.length > 0 && (
-        <details className="notes">
-          <summary>Data notes</summary>
-          <ul>
-            {analysis.notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-
+      <p className="subtle">
+        Ask the <strong>Change Impact Analyst</strong> in Rovo chat to explain these results.
+      </p>
+      <DataNotes notes={analysis.notes} />
       <SafetyFooter />
-
-      {currentCategory && (
-        <AssessmentDrawer
-          category={currentCategory}
-          onClose={() => setAssessCategory(null)}
-          onSave={save}
-        />
-      )}
     </div>
   );
 }

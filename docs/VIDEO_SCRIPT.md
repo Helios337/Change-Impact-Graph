@@ -17,7 +17,7 @@ The impact nobody assessed shows up later as a deviation or a CAPA."
 
 ## 0:20 - 0:55 Open the change and its readiness
 
-**On screen:** Open the change request. The Change Impact panel appears. Hold on the readiness card.
+**On screen:** Open the change request. The Change Impact panel appears. Hold on the readiness verdict.
 
 **Narration:**
 
@@ -30,14 +30,14 @@ Every gate names the exact records, so the reviewer knows what to do next."
 
 ## 0:55 - 1:35 Map and blind spots
 
-**On screen:** The Overview tab: the map, then the blind spot list.
+**On screen:** The Impact map tab: the three blind spots at the top, then the assessed areas.
 
 **Narration:**
 
 "Below it, the change and its linked records, grouped by impact category.
 Seven of ten required categories are covered. Risk is high, score 51, and the formula is published.
-The map is deterministic, not a force graph.
-Covered records are green. Linked but unassessed records are amber diamonds. A blind spot with no linked record is a dashed circle.
+The map puts what is missing first, and says why each area is required.
+Assessed areas have a green check. A warning triangle means a record is linked but nobody assessed it. A dashed circle means there is no record at all.
 Stability and regulatory have linked records, but nobody assessed them. Labeling has no linked record at all.
 The tool does not decide impact; it shows what the records do and do not contain."
 
@@ -54,7 +54,7 @@ They are deliberately separate from the risk score. A public recall is a signal 
 
 ## 2:00 - 2:30 Record an assessment
 
-**On screen:** Click Assess on Stability. Choose Impacted. Type a rationale. Save.
+**On screen:** Click Assess on Stability. The form opens in the map. Choose Impacted. Type a rationale. Save.
 
 **Narration:**
 
@@ -64,12 +64,12 @@ The assessment is stored in Forge storage for this change."
 
 ## 2:30 - 3:30 The portfolio
 
-**On screen:** Click Portfolio in the panel banner. The portfolio page opens. Move through the tiles, the queue, the heatmap, then collisions.
+**On screen:** Click Portfolio at the top of the panel. The portfolio page opens. Click the Not ready filter, then All. Move through the queue, the heatmap, then collisions.
 
 **Narration:**
 
 "One change is half the picture. A QA manager owns all of them.
-The portfolio page lives in the Jira Apps menu.
+The portfolio page lives under Apps in the Jira sidebar.
 Six open changes: three not ready, one needs attention, two ready for review.
 The approval queue puts the blocked ones first, then sorts by risk.
 The heatmap shows every change against every impact category. Every cell carries an icon and a label, not just a colour.
@@ -97,7 +97,7 @@ Back in the panel, one click turns the remaining gaps into linked Jira tasks, de
 **Narration:**
 
 "It is a Forge app: an issue panel and a global page from one Custom UI bundle, five Node functions and a Rovo agent.
-Jira links are fetched in batches as the signed-in user. Coverage, risk, readiness and the portfolio are pure TypeScript with 74 tests.
+Jira links are fetched in batches as the signed-in user. Coverage, risk, readiness and the portfolio are pure TypeScript with 75 tests.
 It uses Atlassian design tokens, so it follows Jira's dark mode.
 No external server, no external database."
 

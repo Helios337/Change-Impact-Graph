@@ -4,7 +4,6 @@ modules:
       resource: main
       resolver:
         function: resolver
-      viewportSize: medium
       title: Change Impact
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   jira:globalPage:

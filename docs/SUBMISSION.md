@@ -19,14 +19,14 @@ Use `docs/DEVPOST.md` as the long description. It covers the problem, user, solu
 ## Before submitting
 
 - [ ] `npm run status` is all green.
-- [ ] `npm run check` passes: typecheck, 74 tests and the UI build.
+- [ ] `npm run check` passes: typecheck, 75 tests and the UI build.
 - [ ] `forge lint` is clean.
 - [ ] Development deploy is current.
 - [ ] Production deploy is current.
 - [ ] Install link works in a logged-out browser.
 - [ ] Install link works on a second clean Jira site.
 - [ ] Panel appears on an issue in the clean site without setup.
-- [ ] Demo assessment save works in the clean site, and the readiness card updates.
+- [ ] Demo assessment save works in the clean site, and the readiness verdict updates.
 - [ ] **Apps > Change Impact Portfolio** opens and shows the demo portfolio.
 - [ ] Panel and portfolio look right in Jira dark mode.
 - [ ] Rovo agent appears if the clean site has Rovo.

@@ -20,7 +20,10 @@ export async function getAnalysis(
     return await getLiveAnalysis(issueKey, overrides);
   } catch (error) {
     if (error instanceof NotAChangeIssueError) {
-      return getDemoFallback(issueKey, 'This issue has no kind-change label, so demo mode is on.');
+      return getDemoFallback(
+        issueKey,
+        `${issueKey} has no kind-change label, so demo data is shown. Add kind-change and a ctype-* label to use live data.`,
+      );
     }
     if (fallbackToDemo && error instanceof IssueNotFoundError) {
       return getDemoFallback(
@@ -32,6 +35,7 @@ export async function getAnalysis(
   }
 }
 
+/** The reason is always the first note: the panel shows it when live data was asked for. */
 async function getDemoFallback(issueKey: string, reason: string): Promise<Analysis> {
   const demo = getDemoAnalysis();
   const demoOverrides = await loadAssessments(issueKey, true);

@@ -39,7 +39,7 @@ OK   forge lint clean
 npm run check
 ```
 
-Expected: `74 passed` across 11 test files, then a clean UI build.
+Expected: `75 passed` across 12 test files, then a clean UI build.
 This is the same command CI runs.
 
 The tests prove:
@@ -76,15 +76,16 @@ Open `http://127.0.0.1:5173/?preview=1`.
 
 Expected:
 
-- Header `CHG-101`, `Supplier change`, `High risk`, `7/10 covered`, `19 issues`.
-- Readiness card `Not ready for approval`, `1/5` gates pass, with blockers for coverage and silent links.
-- On the **Overview** tab: diamonds on stability and regulatory.
-- Dashed circle on labeling.
+- Header `CHG-101` with its summary and a `Demo data` lozenge.
+- `Not ready for approval`, `1 of 5` gates passed, `7 of 10` areas assessed, risk `High 51`, with blockers for coverage and silent links.
+- On the **Impact map** tab: a heading `3 blind spots to assess`, then Stability and Regulatory with warning triangles and Labeling with a dashed circle, then seven assessed areas.
 - On the **History** tab: `CHG-077` with `CAPA-14`.
-- On the **Evidence** tab, **External evidence** shows three public FDA signals with record IDs, source links, matched Jira keys and summaries, suggested review areas, retrieval dates and the text `does not change the Jira risk score`.
-- Click `STB-3`; a detail card appears.
-- Click **Assess** on Stability, choose Impacted, add a rationale, save.
-- Coverage becomes `8/10`, risk becomes `Medium 37`, the Stability gap disappears, and the gates stop listing `STB-3`.
+- On the **Evidence** tab, **External evidence** shows three public FDA signals with record IDs, source links, matched Jira keys and summaries, suggested review areas, retrieval dates and the text `they do not change the risk score`.
+- Click `STB-3`; its details open under the Stability row.
+- Click **Assess** on Stability; the form opens under the row and the first option has focus. Press `Escape`; it closes and focus returns to **Assess**.
+- Click **Assess** again, choose Not impacted and save with no rationale; an error appears and the rationale field has focus.
+- Choose Impacted, add a rationale, save.
+- Coverage becomes `8 of 10`, risk becomes `Medium 37`, the Stability gap disappears, and the gates stop listing `STB-3`.
 - Press the arrow keys on the tab row; focus and selection move between tabs.
 - Click **Copy assessment draft**; the clipboard contains a cited draft.
 - Open `http://127.0.0.1:5173/?preview=1&evidence=none` to check the no-evidence state: the panel says `No matching public evidence found in the checked-in snapshot`, and risk stays at 51.
@@ -93,13 +94,14 @@ Open `http://127.0.0.1:5173/?preview=1&view=portfolio`.
 
 Expected:
 
-- Tiles `6` open changes, `3` not ready, `1` needs attention, `2` ready for review, `82%` average coverage, `7` collisions.
+- Summary line `6 open changes, 82% average coverage, 7 records shared between changes`.
+- Filters All `6`, Not ready `3`, Needs attention `1`, Ready for review `2`; each filter shows that many rows.
 - Approval queue order `CHG-102`, `CHG-101`, `CHG-105`, `CHG-103`, `CHG-104`, `CHG-106`.
 - Every heatmap cell has an icon and a label, and the legend explains all four states.
 - **Change collisions** lists `BR-2` with three changes; **Systemic gaps** leads with Training and Regulatory.
 
 Add `&theme=dark` to either URL to check dark mode.
-Resize to about 380 px wide for the panel and 800 px for the portfolio; nothing should scroll sideways except the heatmap.
+Resize to about 380 px wide for the panel and 800 px for the portfolio; the page should not scroll sideways, and at 800 px neither should the tables.
 
 Stop with `Ctrl+C`.
 
@@ -135,7 +137,7 @@ Expected:
 
 ### Portfolio page in Jira
 
-1. Click **Portfolio** in the panel banner, or open **Apps > Change Impact Portfolio** in the Jira header.
+1. Click **Portfolio** at the top of the panel, or open **Apps > Change Impact Portfolio** in the Jira sidebar.
 2. With no live change requests, confirm the demo portfolio matches the local check above.
 3. Switch Jira to dark mode and confirm the page and the panel follow it.
 4. After seeding live data, click **Use live data** and confirm the seeded change appears in the queue.

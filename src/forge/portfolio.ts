@@ -30,7 +30,7 @@ export async function getPortfolio(
   if (keys.length === 0) {
     if (fallbackToDemo) {
       return demoPortfolio([
-        `No open change requests labelled kind-change were found${projectKey ? ` in ${projectKey}` : ''}, so the demo portfolio is shown.`,
+        `No open change requests labelled kind-change were found${projectKey ? ` in ${projectKey}` : ''}, so demo data is shown.`,
       ]);
     }
     return buildPortfolio({ mode: 'live', analyses: [], notes: ['No open change requests found.'] });

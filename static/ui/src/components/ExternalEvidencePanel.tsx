@@ -7,6 +7,9 @@ import type {
   EvidenceSnapshotMeta,
   ExternalEvidence,
 } from '@engine/types';
+import { summaryWithoutKey } from '../lib/text';
+import { Icon } from './Icon';
+import { Lozenge } from './Lozenge';
 
 type ContextGroup = {
   key: string;
@@ -35,74 +38,56 @@ export function ExternalEvidencePanel({
   warnings?: string[];
 }) {
   return (
-    <section className="card evidence-card" aria-labelledby="evidence-heading">
-      <div className="section-heading">
-        <h2 id="evidence-heading">External evidence</h2>
-        <span className="evidence-source-pill">Public FDA snapshot</span>
-      </div>
-
-      <p className="evidence-intro">
-        Separate from Jira records. These public signals do not change the Jira risk score and do
-        not establish that this change will cause the same outcome.
+    <section aria-label="External evidence">
+      <p className="lead">
+        Public FDA signals that name this product or material. They are separate from your Jira
+        records: they do not change the risk score, and do not show that this change will have the
+        same outcome.
       </p>
 
       {warnings.length > 0 && (
-        <div className="evidence-warning" role="status">
-          <strong>Snapshot warnings</strong>
-          <ul>
-            {warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
+        <div className="message message-warning" role="status">
+          <Icon name="warning" />
+          <div className="message-body">
+            <h3 className="message-title">Snapshot warnings</h3>
+            <ul>
+              {warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 
       {items.length === 0 ? (
-        <div className="evidence-empty">
-          <p>No matching public evidence found in the checked-in snapshot.</p>
-          <p className="muted">
-            This means the curated snapshot has no explicit match, not that the change has no
-            external risk.
-          </p>
-        </div>
+        <p className="empty">
+          No matching public evidence found in the checked-in snapshot. This does not mean the change
+          has no external risk.
+        </p>
       ) : (
-        <ul className="evidence-list">
+        <ul className="entries">
           {items.map((item) => (
-            <li key={item.id} className="evidence-item">
-              <div className="evidence-top">
-                <span
-                  className={`evidence-badge ${
-                    item.source === 'openfda-recall'
-                      ? 'evidence-badge-recall'
-                      : 'evidence-badge-shortage'
-                  }`}
-                >
-                  {EVIDENCE_SOURCE_LABEL[item.source]}
-                </span>
-                <span className={`evidence-level evidence-level-${item.relevance}`}>
-                  {item.relevance} relevance
-                </span>
-                <span className="evidence-level evidence-level-muted">
-                  {item.confidence} match confidence
-                </span>
-              </div>
-
-              <div className="evidence-title">{item.title}</div>
-              <p className="evidence-summary">{item.summary}</p>
-
-              <div className="evidence-match">
-                <span className="muted">Why it matched:</span> {item.matchedOn.join('; ')}
-              </div>
+            <li key={item.id} className="entry">
+              <h3 className="entry-title">{item.title}</h3>
+              <p className="entry-meta">
+                <Lozenge>{EVIDENCE_SOURCE_LABEL[item.source]}</Lozenge>
+                <span>{capitalise(item.relevance)} relevance</span>
+                <span>{capitalise(item.confidence)} match confidence</span>
+                {item.publishedAt && <span>Published {item.publishedAt}</span>}
+              </p>
+              <p>{item.summary}</p>
 
               {item.matchedJiraContext.length > 0 && (
-                <div className="evidence-context">
-                  <span className="muted">Matched Jira context:</span>
+                <div className="entry-block">
+                  <h4>Matched in Jira</h4>
                   <ul>
                     {groupContext(item.matchedJiraContext).map((context) => (
                       <li key={`${context.key}-${context.summary}`}>
-                        <span className="evidence-context-key">{context.key}</span>
-                        <span className="evidence-context-summary">{context.summary}</span>
-                        <span className="evidence-context-term">
+                        <strong>{context.key}</strong>{' '}
+                        {summaryWithoutKey(context.key, context.summary)}
+                        <span className="subtle">
+                          {' '}
+                          (
                           {context.matches
                             .map((match) =>
                               match.matchedTerm === match.term
@@ -110,6 +95,7 @@ export function ExternalEvidencePanel({
                                 : `${match.field}: ${match.term} via "${match.matchedTerm}"`,
                             )
                             .join('; ')}
+                          )
                         </span>
                       </li>
                     ))}
@@ -118,38 +104,38 @@ export function ExternalEvidencePanel({
               )}
 
               {item.suggestedCategories.length > 0 && (
-                <div className="evidence-suggestions">
-                  <span className="muted">Suggested review areas:</span>{' '}
-                  {item.suggestedCategories
-                    .map((category) => EVIDENCE_SUGGESTION_LABEL[category])
-                    .join(', ')}
-                  .{' '}
-                  <span className="evidence-suggestion-note">
-                    Suggestions only; not assessments and not part of the risk score.
-                  </span>
+                <div className="entry-block">
+                  <h4>Suggested review areas</h4>
+                  <p>
+                    {item.suggestedCategories
+                      .map((category) => EVIDENCE_SUGGESTION_LABEL[category])
+                      .join(', ')}
+                    . Suggestions only, not assessments.
+                  </p>
                 </div>
               )}
 
-              <div className="evidence-meta">
-                <span>Source ID {item.id}</span>
-                <span>Retrieved {item.provenance.retrievedAt}</span>
-                {item.publishedAt && <span>Published {item.publishedAt}</span>}
-                <a href={item.url} target="_blank" rel="noreferrer">
-                  View official record
+              <p className="entry-meta">
+                <a className="link" href={item.url} target="_blank" rel="noreferrer">
+                  View official record {item.id}
                 </a>
-              </div>
-
-              <p className="evidence-disclaimer">{item.disclaimer}</p>
+                <span>Retrieved {item.provenance.retrievedAt}</span>
+              </p>
+              <p className="entry-disclaimer">{item.disclaimer}</p>
             </li>
           ))}
         </ul>
       )}
 
-      <p className="evidence-footnote">
+      <p className="empty">
         {meta
           ? `${meta.label} retrieved ${meta.retrievedAt}. Checked-in snapshot, not live data.`
           : 'Checked-in public snapshot, not live data.'}
       </p>
     </section>
   );
+}
+
+function capitalise(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }

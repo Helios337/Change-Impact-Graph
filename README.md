@@ -19,19 +19,19 @@ The Jira demo records are synthetic; public evidence is a checked-in openFDA sna
 ### Issue panel (`jira:issuePanel`)
 
 - **Approval readiness gates.** Five gates, two blockers (coverage, silent links) and three warnings (open deviations, history, visibility). Each failing gate names the exact categories or Jira keys. The verdict is "Not ready for approval", "Needs attention" or "Ready for approval review".
-- **Impact map** of the change and its linked records, with a detail drawer that opens any record in Jira.
-- **Category matrix, coverage, blind spots and silent links**, plus an explainable risk score.
-- **Assessment drawer**: Impacted or Not impacted, rationale and owner, saved per change in Forge KVS. Coverage, risk, readiness and the map update immediately.
+- **Impact map**: a tree of the change, its impact areas and their linked records. Unassessed areas come first with the reason they are required. Select a record to see its status and open it in Jira.
+- **Coverage, blind spots and silent links** from a transparent category matrix, plus an explainable risk score.
+- **Assess in place**: the form opens under its row on the map. Impacted or Not impacted, rationale and owner, saved per change in Forge KVS. Coverage, risk, readiness and the map update immediately.
 - **History**: prior closed changes matched by shared supplier, equipment or SOP neighbours, with their deviation and CAPA outcomes.
 - **Public evidence** from a checked-in openFDA snapshot, matched by explicit product, ingredient, company or manufacturer phrases. Every match cites the Jira key and phrase that matched, its provenance and a disclaimer. Evidence never changes the risk score or readiness.
 - **Deterministic cited draft**, copyable, including the readiness gates.
 - **Follow-up tasks** for unassessed required categories, deduplicated by label.
-- Tabs for Overview, Records, History and Evidence, with full keyboard support.
+- Tabs for Impact map, Records, History and Evidence, with full keyboard support.
 
 ### Portfolio page (`jira:globalPage`)
 
-- Summary tiles: open changes, not ready, needs attention, ready for review, average coverage and collisions.
-- **Approval queue**: every open change, blocked first, then by risk, with readiness, risk, coverage and signals.
+- One summary line: open changes, average coverage and records shared between changes.
+- **Approval queue**: every open change, blocked first, then by risk, with readiness, risk, coverage and what to look into. Filter it by readiness.
 - **Coverage heatmap**: one row per change and one column per impact category. Each cell shows covered, silent link, gap or not required, with an icon and a label so state never depends on colour alone.
 - **Collisions**: records (SOPs, equipment, validation, stability studies, regulatory filings and so on) that two or more open changes link to directly.
 - **Systemic gaps**: impact categories left uncovered across changes, most widespread first.
@@ -55,7 +55,7 @@ Every payload stays under 8 KB.
 - Atlassian design tokens throughout, so the panel and page follow the Jira light or dark theme.
 - The layout works from a narrow Jira sidebar to a wide global page.
 - Every resolver and action input is validated.
-- 74 Vitest tests across 11 files, a typechecked UI and a GitHub Actions workflow that runs `npm run check`.
+- 75 Vitest tests across 12 files, a typechecked UI and a GitHub Actions workflow that runs `npm run check`.
 
 ## Prerequisites
 
@@ -93,7 +93,7 @@ Then open one of these:
 | Portfolio page | `http://127.0.0.1:5173/?preview=1&view=portfolio` |
 | Either view in dark mode | add `&theme=dark` |
 
-In preview mode, assessments update locally so you can try the drawer, coverage and readiness changes.
+In preview mode, assessments update locally so you can try the form, coverage and readiness changes.
 The preview never calls Forge.
 
 ## Deploy
@@ -110,7 +110,7 @@ forge install --demo-site -p Jira -e development
 
 Open any Jira issue and find the **Change Impact** panel.
 If it is not visible, check the **Apps** menu on the issue.
-The portfolio is under **Apps > Change Impact Portfolio** in the Jira navigation.
+The portfolio is under **Apps > Change Impact Portfolio** in the Jira sidebar.
 
 Existing installs pick up a new deploy automatically as long as the scopes stay the same.
 Only a scope change creates a major version, which needs `forge install --upgrade` and re-consent.
@@ -246,7 +246,9 @@ src/
 static/ui/
   src/lib/        host.ts, the only @forge/bridge import
   src/views/      IssuePanel, PortfolioPage
-  src/components/ map, readiness, tabs, drawers, panels
+  src/theme.css   fallback values for the Atlassian design tokens
+  src/styles.css  layout and components, tokens only
+  src/components/ map, assessment form, readiness, tabs, panels, shared Button, Lozenge and Icon
 tests/          Vitest
 seed/           optional live-data seed script
 docs/           SPEC, TRACE, judge instructions, Devpost text, video script
@@ -266,6 +268,7 @@ docs/           SPEC, TRACE, judge instructions, Devpost text, video script
 
 ## Licenses
 
+- This project: Apache License 2.0, see [LICENSE](LICENSE).
 - React and Vite: MIT.
 - `@forge/api`, `@forge/kvs`, `@forge/resolver`, `@forge/bridge`: Atlassian Forge packages.
 - Vitest: MIT.

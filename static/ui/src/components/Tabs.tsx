@@ -4,7 +4,6 @@ export type TabItem<T extends string> = {
   id: T;
   label: string;
   count?: number;
-  tone?: 'default' | 'warning';
 };
 
 /**
@@ -68,9 +67,7 @@ export function Tabs<T extends string>({
           >
             {item.label}
             {item.count !== undefined && (
-              <span className={`tab-count${item.tone === 'warning' && item.count > 0 ? ' tab-count-warning' : ''}`}>
-                {item.count}
-              </span>
+              <span className="count">{item.count}</span>
             )}
           </button>
         );

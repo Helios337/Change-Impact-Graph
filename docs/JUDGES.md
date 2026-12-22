@@ -34,30 +34,31 @@ This is the fastest path and works on any Jira site, including an empty one.
 1. Open any Jira issue.
 2. Find the **Change Impact** panel. If you do not see it, open the **Apps** menu on the issue.
 3. The panel starts in **Demo data** mode and shows the synthetic CHG-101 supplier change.
-4. Check the readiness card at the top:
-   - `Not ready for approval`, `1/5` gates pass.
+4. Check the readiness verdict at the top:
+   - `Not ready for approval`, `1 of 5` gates passed.
    - Blockers: coverage (Stability, Regulatory, Labeling) and silent links (`STB-3`, `REG-2`).
    - Warnings: open deviation `DEV-22` and prior change `CHG-077`.
 5. Check the rest of the panel:
-   - `7/10` required categories covered.
-   - `High risk` with score `51`.
-   - **Overview** tab: the impact map and the blind spots Stability (`STB-3`), Regulatory (`REG-2`), Labeling (no linked record). Click a node to open its details.
+   - `7 of 10` areas assessed.
+   - Risk score `High 51`.
+   - **Impact map** tab: the blind spots Stability (`STB-3`), Regulatory (`REG-2`) and Labeling (no linked record) come first, then the assessed areas. Click a record key to see its details.
    - **History** tab: prior change `CHG-077` with outcome `CAPA-14` (particle size OOS).
    - **Evidence** tab: three checked-in openFDA signals match the product or material. One is a microcrystalline cellulose excipient recall, one is a metformin ER recall, and one is a metformin ER shortage notice. Each shows the exact Jira key and summary that matched, plus suggested review areas. The snapshot is not live data and does not change the risk score.
-6. Click **Assess** on Stability. Choose **Impacted**, add a rationale, and save.
-7. The coverage changes to `8/10`, the risk changes to `Medium 37`, the Stability blind spot disappears, and the readiness gates stop listing `STB-3`.
+6. Click **Assess** on Stability. The form opens under that row. Choose **Impacted**, add a rationale, and save.
+7. The coverage changes to `8 of 10`, the risk changes to `Medium 37`, Stability moves down to the assessed areas, and the readiness gates stop listing `STB-3`.
 8. Click **Copy assessment draft** to see the deterministic, cited draft, including public evidence citations and disclaimers.
 
-The demo banner says `Synthetic data`. That is intentional.
+The panel is marked `Demo data` with the words `Synthetic records, not from Jira`. That is intentional.
 
 ## Path B: the portfolio page
 
-1. Click **Portfolio** in the panel banner, or open **Apps > Change Impact Portfolio** in the Jira header.
+1. Click **Portfolio** at the top of the panel, or open **Apps > Change Impact Portfolio** in the Jira sidebar.
 2. With no live change requests on the site, the page shows the labelled demo portfolio of six changes.
 3. Check the expected result:
-   - Tiles: `6` open changes, `3` not ready, `1` needs attention, `2` ready for review, `82%` average coverage, `7` collisions.
+   - Summary line: `6 open changes, 82% average coverage, 7 records shared between changes`.
+   - Queue filters: All `6`, Not ready `3`, Needs attention `1`, Ready for review `2`.
    - **Approval queue**: `CHG-102`, `CHG-101` and `CHG-105` first (not ready), then `CHG-103`, then `CHG-104` and `CHG-106`.
-   - **Impact coverage heatmap**: every cell has an icon and a label. CHG-101 shows a silent link for Stability and a gap for Labeling.
+   - **Impact coverage** heatmap: every cell has an icon and a label. CHG-101 shows `Record linked, not assessed` for Stability and `No record, not assessed` for Labeling.
    - **Change collisions**: `BR-2` is changed by `CHG-101`, `CHG-102` and `CHG-103`. Six more records are shared by two changes.
    - **Systemic gaps**: Training and Regulatory are each missing in two changes.
 4. Switch Jira to dark mode. The panel and the page follow the theme.

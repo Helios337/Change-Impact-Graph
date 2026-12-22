@@ -1,307 +1,154 @@
+import { useRef, useState } from 'react';
 import type { Analysis, Category, CategoryAnalysis, GraphNode } from '@engine/types';
+import { openIssue } from '../lib/host';
+import { summaryWithoutKey } from '../lib/text';
+import { AssessmentForm, type SaveAssessment } from './AssessmentForm';
+import { Button } from './Button';
+import { Icon, type IconName } from './Icon';
+import { Lozenge } from './Lozenge';
 
-type ImpactMapProps = {
-  analysis: Analysis;
-  selectedKey: string | null;
-  onSelect: (key: string) => void;
+type AreaState = 'silent' | 'gap' | 'covered' | 'optional';
+
+const STATE_ICON: Record<AreaState, IconName> = {
+  silent: 'warning',
+  gap: 'missing',
+  covered: 'success',
+  optional: 'optional',
 };
 
-type ClusterState = 'covered' | 'silent' | 'gap' | 'optional';
+/**
+ * The impact graph as a tree: the change, the impact areas it touches, and the
+ * records linked in each area. Blind spots come first and are assessed in place,
+ * so the map is also the worklist.
+ */
+export function ImpactMap({ analysis, onSave }: { analysis: Analysis; onSave: SaveAssessment }) {
+  const [editing, setEditing] = useState<Category | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const triggers = useRef(new Map<Category, HTMLButtonElement>());
 
-const SHORT_LABELS: Record<Category, string> = {
-  risk: 'Risk',
-  documentation: 'Docs',
-  training: 'Training',
-  validation: 'Validation',
-  equipment: 'Equipment',
-  supplier: 'Supplier',
-  stability: 'Stability',
-  regulatory: 'Regulatory',
-  labeling: 'Labeling',
-  'batch-record': 'Batch rec',
-};
+  const areas = analysis.categories.filter((area) => area.required || area.nodes.length > 0);
+  const open = areas.filter((area) => isOpen(area));
+  const done = areas.filter((area) => !isOpen(area));
 
-/** Theme-aware colours. SVG attributes cannot read CSS variables, so these go in style props. */
-const STATE_COLOR: Record<ClusterState, string> = {
-  covered: 'var(--green-bold)',
-  silent: 'var(--amber-bold)',
-  gap: 'var(--slate-bold)',
-  optional: 'var(--purple)',
-};
-const RING = 'var(--surface-sunken)';
-
-const STATE_LABEL: Record<ClusterState, string> = {
-  covered: 'covered',
-  silent: 'linked but unassessed',
-  gap: 'blind spot',
-  optional: 'linked, not required',
-};
-
-const WIDTH = 540;
-const HEIGHT = 420;
-const CENTER_X = WIDTH / 2;
-const CENTER_Y = HEIGHT / 2;
-const RADIUS_X = 190;
-const RADIUS_Y = 145;
-
-export function ImpactMap({ analysis, selectedKey, onSelect }: ImpactMapProps) {
-  const clusters = analysis.categories.filter(
-    (category) => category.required || category.nodes.length > 0,
-  );
-  const priorWithOutcomes = analysis.history.filter((prior) => prior.outcomes.length > 0);
-  const historyLabel =
-    priorWithOutcomes.length > 0
-      ? `${priorWithOutcomes.length} prior CAPA${priorWithOutcomes.length === 1 ? '' : 's'}: ${priorWithOutcomes[0].key}`
-      : `${analysis.history.length} prior change${analysis.history.length === 1 ? '' : 's'}`;
+  function closeForm(category: Category) {
+    setEditing(null);
+    requestAnimationFrame(() => triggers.current.get(category)?.focus());
+  }
 
   return (
-    <div>
-      <svg
-        className="map-svg"
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        role="group"
-        aria-label={`Impact map for ${analysis.change.key}: ${analysis.graph.nodes.length} issues across ${clusters.length} categories`}
-      >
-        {clusters.map((cluster, index) => {
-          const angle = (index / clusters.length) * Math.PI * 2 - Math.PI / 2;
-          const x = CENTER_X + Math.cos(angle) * RADIUS_X;
-          const y = CENTER_Y + Math.sin(angle) * RADIUS_Y;
-          return (
-            <line
-              key={`spoke-${cluster.category}`}
-              x1={CENTER_X}
-              y1={CENTER_Y}
-              x2={x}
-              y2={y}
-              style={{ stroke: 'var(--border-strong)' }}
-              strokeWidth="1"
-              strokeDasharray="2 4"
-              aria-hidden="true"
-            />
-          );
-        })}
-
-        {clusters.map((cluster, index) => {
-          const angle = (index / clusters.length) * Math.PI * 2 - Math.PI / 2;
-          const state = clusterState(cluster);
-          const color = STATE_COLOR[state];
-          const x = CENTER_X + Math.cos(angle) * RADIUS_X;
-          const y = CENTER_Y + Math.sin(angle) * RADIUS_Y;
-          const labelY = y < CENTER_Y ? 26 : -20;
-          const visible = cluster.nodes.slice(0, 3);
-          const overflow = cluster.nodes.length - visible.length;
-
-          return (
-            <g key={cluster.category}>
-              {visible.map((node, nodeIndex) => {
-                const spread = 30;
-                const perpendicular = angle + Math.PI / 2;
-                const offset = (nodeIndex - (visible.length - 1) / 2) * spread;
-                const nodeX =
-                  x + Math.cos(angle) * 34 + Math.cos(perpendicular) * offset;
-                const nodeY =
-                  y + Math.sin(angle) * 34 + Math.sin(perpendicular) * offset;
-                return (
-                  <g key={node.key}>
-                    <line
-                      x1={x}
-                      y1={y}
-                      x2={nodeX}
-                      y2={nodeY}
-                      style={{ stroke: color }}
-                      strokeWidth="1"
-                      strokeOpacity="0.45"
-                      aria-hidden="true"
-                    />
-                    <RecordNode
-                      node={node}
-                      x={nodeX}
-                      y={nodeY}
-                      color={color}
-                      state={state}
-                      selected={selectedKey === node.key}
-                      onSelect={onSelect}
-                    />
-                  </g>
-                );
-              })}
-
-              <g transform={`translate(${x} ${y})`}>
-                {state === 'silent' ? (
-                  <rect
-                    x={-10}
-                    y={-10}
-                    width={20}
-                    height={20}
-                    rx={2}
-                    transform="rotate(45)"
-                    style={{ fill: color, stroke: RING }}
-                    strokeWidth="1"
-                  />
-                ) : state === 'optional' ? (
-                  <rect
-                    x={-12}
-                    y={-12}
-                    width={24}
-                    height={24}
-                    rx={4}
-                    style={{ fill: color, stroke: RING }}
-                    strokeWidth="1"
-                  />
-                ) : (
-                  <circle
-                    r={13}
-                    style={{
-                      fill: state === 'gap' ? 'var(--surface)' : color,
-                      stroke: state === 'gap' ? color : RING,
-                    }}
-                    strokeWidth={state === 'gap' ? 1.5 : 1}
-                    strokeDasharray={state === 'gap' ? '3 2' : undefined}
-                  />
-                )}
-                <text
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fontSize="9"
-                  fontWeight="700"
-                  style={{ fill: state === 'gap' ? 'var(--muted)' : 'var(--text-inverse)' }}
-                >
-                  {cluster.nodes.length > 0
-                    ? cluster.nodes.length
-                    : cluster.covered
-                      ? 'ok'
-                      : '?'}
-                </text>
-                <text
-                  className="category-label"
-                  y={labelY}
-                  style={{ fill: state === 'gap' ? 'var(--text)' : 'var(--muted)' }}
-                >
-                  {SHORT_LABELS[cluster.category]}
-                </text>
-                {overflow > 0 && (
-                  <text
-                    className="category-label"
-                    y={labelY + 10}
-                    style={{ fill: 'var(--muted)' }}
-                  >
-                    +{overflow} more
-                  </text>
-                )}
-              </g>
-            </g>
-          );
-        })}
-
-        <g>
-          <circle
-            cx={CENTER_X}
-            cy={CENTER_Y}
-            r={36}
-            style={{ fill: 'var(--root-fill)', stroke: RING }}
-            strokeWidth="3"
-          />
-          <text x={CENTER_X} y={CENTER_Y - 2} className="root-label" fontSize="11">
-            {analysis.change.key}
-          </text>
-          <text x={CENTER_X} y={CENTER_Y + 13} className="root-sub">
-            {analysis.change.changeTypeLabel.replace(' change', '')}
-          </text>
-        </g>
-
-        {analysis.history.length > 0 && (
-          <g transform="translate(14 14)">
-            <rect
-              width="168"
-              height="24"
-              rx="12"
-              style={{ fill: 'var(--red-soft)', stroke: 'var(--red-border)' }}
-            />
-            <circle cx="13" cy="12" r="3" style={{ fill: 'var(--red-bold)' }} />
-            <text x="23" y="16" fontSize="9" fontWeight="700" style={{ fill: 'var(--red-strong)' }}>
-              {trim(historyLabel, 26)}
-            </text>
-          </g>
-        )}
-      </svg>
-
-      <div className="legend" aria-label="Map legend">
-        <span className="legend-item">
-          <span className="legend-swatch" style={{ background: STATE_COLOR.covered }} />
-          Covered
-        </span>
-        <span className="legend-item">
-          <span
-            className="legend-swatch"
-            style={{ background: STATE_COLOR.silent, borderRadius: 2, transform: 'rotate(45deg)' }}
-          />
-          Linked, unassessed
-        </span>
-        <span className="legend-item">
-          <span className="legend-swatch legend-swatch-gap" style={{ borderColor: STATE_COLOR.gap }} />
-          Blind spot
-        </span>
-        <span className="legend-item">
-          <span
-            className="legend-swatch"
-            style={{ background: STATE_COLOR.optional, borderRadius: 2 }}
-          />
-          Optional link
-        </span>
+    <div className="map">
+      <div className="map-root">
+        <strong>{analysis.change.key}</strong>
+        <span>{analysis.change.changeTypeLabel}</span>
       </div>
+      <ul className="map-areas">
+        {[...open, ...done].map((area) => {
+          const state = areaState(area);
+          const selected = area.nodes.find((node) => node.key === selectedKey);
+          return (
+            <li key={area.category} className={`area area-${state}`}>
+              <div className="area-row">
+                <span className="area-node">
+                  <Icon name={STATE_ICON[state]} />
+                </span>
+                <div className="area-copy">
+                  <span className="area-name">{area.label}</span>
+                  <span className="area-status">{statusText(area, state)}</span>
+                </div>
+                <div className={`area-records${area.nodes.length === 0 ? ' area-records-none' : ''}`}>
+                  {area.nodes.length === 0 ? (
+                    <span className="subtle">No linked record</span>
+                  ) : (
+                    area.nodes.map((node) => (
+                      <button
+                        key={node.key}
+                        type="button"
+                        className="record"
+                        title={node.summary}
+                        aria-expanded={selected?.key === node.key}
+                        onClick={() => setSelectedKey(selected?.key === node.key ? null : node.key)}
+                      >
+                        {node.key}
+                      </button>
+                    ))
+                  )}
+                </div>
+                <Button
+                  ref={(element: HTMLButtonElement | null) => {
+                    if (element) {
+                      triggers.current.set(area.category, element);
+                    } else {
+                      triggers.current.delete(area.category);
+                    }
+                  }}
+                  compact
+                  appearance={isOpen(area) ? 'default' : 'subtle'}
+                  aria-expanded={editing === area.category}
+                  aria-label={`${area.assessment ? 'Edit' : 'Assess'} ${area.label}`}
+                  onClick={() => setEditing(editing === area.category ? null : area.category)}
+                >
+                  {area.assessment ? 'Edit' : 'Assess'}
+                </Button>
+              </div>
+              {isOpen(area) && <p className="area-why">{area.whyRequired}</p>}
+              {selected && <RecordDetail node={selected} onClose={() => setSelectedKey(null)} />}
+              {editing === area.category && (
+                <AssessmentForm
+                  category={area}
+                  onSave={onSave}
+                  onClose={() => closeForm(area.category)}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
-type RecordNodeProps = {
-  node: GraphNode;
-  x: number;
-  y: number;
-  color: string;
-  state: ClusterState;
-  selected: boolean;
-  onSelect: (key: string) => void;
-};
-
-/** Selecting a node shows its details below the map; the detail card links to Jira. */
-function RecordNode({ node, x, y, color, state, selected, onSelect }: RecordNodeProps) {
-  const activate = () => onSelect(node.key);
-
+function RecordDetail({ node, onClose }: { node: GraphNode; onClose: () => void }) {
   return (
-    <g
-      className={`map-node${selected ? ' selected' : ''}`}
-      transform={`translate(${x} ${y})`}
-      tabIndex={0}
-      role="button"
-      aria-label={`${node.key}: ${node.summary}. Status ${node.status}. ${STATE_LABEL[state]}.`}
-      onClick={activate}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          activate();
-        }
-      }}
-    >
-      <title>{`${node.key} - ${node.summary} (${node.status})`}</title>
-      <circle className="node-hit" r={10} fill="transparent" />
-      <circle r={6.5} style={{ fill: color, stroke: RING }} strokeWidth="1.5" />
-      <text className="node-label" y={15}>
-        {trim(node.key, 12)}
-      </text>
-    </g>
+    <div className="record-detail" role="region" aria-label={`Details for ${node.key}`}>
+      <div className="record-detail-copy">
+        <span>
+          <strong>{node.key}</strong> {summaryWithoutKey(node.key, node.summary)}
+        </span>
+        <span className="record-detail-meta">
+          <Lozenge>{node.status}</Lozenge>
+          {node.source === 'jira' ? (
+            <button type="button" className="link" onClick={() => void openIssue(node.key)}>
+              Open {node.key}
+            </button>
+          ) : (
+            <span className="subtle">Demo record, not in Jira</span>
+          )}
+        </span>
+      </div>
+      <Button appearance="subtle" compact className="button-icon" aria-label="Close details" onClick={onClose}>
+        <Icon name="close" />
+      </Button>
+    </div>
   );
 }
 
-function clusterState(cluster: CategoryAnalysis): ClusterState {
-  if (!cluster.required) {
-    return 'optional';
-  }
-  if (cluster.covered) {
-    return 'covered';
-  }
-  return cluster.silentLink ? 'silent' : 'gap';
+function isOpen(area: CategoryAnalysis): boolean {
+  return area.required && !area.covered;
 }
 
-function trim(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max - 2)}..` : value;
+function areaState(area: CategoryAnalysis): AreaState {
+  if (isOpen(area)) {
+    return area.silentLink ? 'silent' : 'gap';
+  }
+  return area.required || area.assessment ? 'covered' : 'optional';
+}
+
+function statusText(area: CategoryAnalysis, state: AreaState): string {
+  if (state === 'optional') {
+    return 'Not required for this change';
+  }
+  if (state === 'covered') {
+    return area.status === 'not-impacted' ? 'Not impacted' : 'Impacted';
+  }
+  return area.assessment ? 'Rationale missing' : 'Not assessed';
 }
