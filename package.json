@@ -18,6 +18,7 @@
     "lint": "forge lint",
     "status": "bash scripts/status.sh",
     "preview": "npm --prefix static/ui run dev",
+    "build:demo": "npm run build:ui && bash scripts/build-demo.sh",
     "seed": "node seed/seed.mjs"
   },
   "dependencies": {

@@ -21,5 +21,5 @@ Update this file when a requirement gains or moves code or tests.
 | REQ-013 Theme-aware UI | `static/ui/src/lib/host.ts` (`enableTheme`), `static/ui/src/theme.css`, `static/ui/src/styles.css` | Browser check with `?theme=dark` on both views |
 | REQ-014 Live portfolio budget | `src/forge/portfolio.ts` | `tests/portfolioLive.test.ts` (cap, concurrency, error notes, demo fallback) |
 | REQ-015 Rovo agent and actions | `src/actions/rovo.ts`, `src/engine/compact.ts`, `manifest.yml` (`action`, `rovo:agent`) | `tests/portfolio.test.ts` (payload under 8 KB), `tests/evidence.test.ts` (compact payload), `tests/portfolioLive.test.ts`, `tests/validation.test.ts` (project key) |
-| REQ-016 Demo mode | `src/forge/demo.ts`, `src/fixtures/demoGraph.json`, `src/fixtures/demoPortfolio.json` | `tests/fixture.test.ts`, `tests/portfolio.test.ts`, `tests/analysis.test.ts` (fallback reason) |
+| REQ-016 Demo mode | `src/forge/demo.ts`, `src/fixtures/demoGraph.json`, `src/fixtures/demoPortfolio.json`, `demo/index.html` (static demo site) | `tests/fixture.test.ts`, `tests/portfolio.test.ts`, `tests/analysis.test.ts` (fallback reason) |
 | REQ-017 Validation and UI quality | `src/forge/validation.ts`, `static/ui/src/components/Tabs.tsx` | `tests/validation.test.ts`, browser check (keyboard tabs, no console errors, no horizontal scroll at 380 px and 800 px) |

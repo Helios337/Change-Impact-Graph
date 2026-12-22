@@ -96,6 +96,19 @@ Then open one of these:
 In preview mode, assessments update locally so you can try the form, coverage and readiness changes.
 The preview never calls Forge.
 
+### Demo site
+
+The same preview can be hosted as a static site, so people can try the app without Jira.
+`demo/index.html` is a small shell around the app bundle.
+
+```bash
+npm run build:demo
+```
+
+This writes the site to `dist/demo`.
+The **Demo site** workflow (`.github/workflows/demo.yml`) publishes it to GitHub Pages on every push to `main`.
+It uses synthetic records only and has no live Jira data, follow-up tasks or Rovo agent.
+
 ## Deploy
 
 ```bash

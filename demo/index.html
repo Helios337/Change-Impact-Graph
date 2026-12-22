@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Interactive demo of Change Impact Graph, a Jira app for pharma and medical-device change control. Synthetic data." />
+    <title>Change Impact Graph - interactive demo</title>
+    <link rel="icon" href="./logo-icon.svg" />
+    <link rel="stylesheet" href="./theme.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex;
+        flex-direction: column;
+        background: var(--ds-surface);
+        color: var(--ds-text);
+        font: var(--ds-font-body);
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--ds-space-100) var(--ds-space-300);
+        padding: var(--ds-space-150) var(--ds-space-300);
+        border-bottom: 1px solid var(--ds-border);
+      }
+      h1 {
+        display: flex;
+        align-items: center;
+        gap: var(--ds-space-100);
+        margin: 0;
+        font: var(--ds-font-heading-small);
+      }
+      h1 img { display: block; width: 1.5rem; height: 1.5rem; }
+      nav, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-050); }
+      .actions { margin-left: auto; }
+      a, button {
+        padding: var(--ds-space-075) var(--ds-space-150);
+        border: 0;
+        border-radius: var(--ds-radius-small);
+        background: transparent;
+        color: var(--ds-text-subtle);
+        font: inherit;
+        font-weight: var(--ds-font-weight-medium);
+        text-decoration: none;
+        cursor: pointer;
+      }
+      a:hover, button:hover { background: var(--ds-background-neutral-subtle-hovered); }
+      a:focus-visible, button:focus-visible { outline: 2px solid var(--ds-border-focused); outline-offset: 2px; }
+      a[aria-current] { background: var(--ds-background-selected); color: var(--ds-text-selected); }
+      a.primary { background: var(--ds-background-brand-bold); color: var(--ds-text-inverse); }
+      a.primary:hover { background: var(--ds-background-brand-bold-hovered); }
+      .notice {
+        margin: 0;
+        padding: var(--ds-space-100) var(--ds-space-300);
+        background: var(--ds-surface-sunken);
+        color: var(--ds-text-subtle);
+        font: var(--ds-font-body-small);
+      }
+      iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+      @media (max-width: 40rem) {
+        header, .notice { padding-inline: var(--ds-space-200); }
+        .actions { margin-left: 0; }
+        nav a:first-child, .actions button { margin-left: calc(-1 * var(--ds-space-150)); }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><img src="./logo-icon.svg" alt="" />Change Impact Graph</h1>
+      <nav aria-label="Demo views">
+        <a href="#panel">Issue panel</a>
+        <a href="#portfolio">Portfolio</a>
+      </nav>
+      <div class="actions">
+        <button type="button" id="theme">Dark mode</button>
+        <a href="https://github.com/Helios337/Change-Impact-Graph">Source</a>
+        <a class="primary" href="https://github.com/Helios337/Change-Impact-Graph/blob/main/docs/JUDGES.md#install">Install in Jira</a>
+      </div>
+    </header>
+    <p class="notice">
+      Browser demo with synthetic records. Nothing is sent to Jira, and changes reset when you switch views or reload.
+      Live Jira data, follow-up tasks and the Rovo agent need the installed app.
+    </p>
+    <iframe id="app" title="Change Impact Graph demo"></iframe>
+
+    <script>
+      // Hosts the unmodified app bundle in its ?preview=1 mode. Same origin, so
+      // the shell can follow the app when its own Portfolio button navigates.
+      const frame = document.getElementById('app');
+      const themeButton = document.getElementById('theme');
+      const links = document.querySelectorAll('nav a');
+      const narrow = window.matchMedia('(max-width: 40rem)');
+      let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+      const requestedView = () => (location.hash === '#portfolio' ? 'portfolio' : 'panel');
+      const appUrl = (view) =>
+        `./app/index.html?preview=1&view=${view}&theme=${dark ? 'dark' : 'light'}`;
+      const shownView = () =>
+        new URLSearchParams(frame.contentWindow.location.search).get('view') === 'portfolio'
+          ? 'portfolio'
+          : 'panel';
+
+      function markView(view) {
+        links.forEach((link) => {
+          if (link.hash === `#${view}`) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        });
+      }
+
+      function paintTheme() {
+        document.documentElement.dataset.colorMode = dark ? 'dark' : 'light';
+        themeButton.textContent = dark ? 'Light mode' : 'Dark mode';
+      }
+
+      themeButton.addEventListener('click', () => {
+        dark = !dark;
+        paintTheme();
+        // Repaint in place, so assessments recorded in the demo are kept.
+        const appWindow = frame.contentWindow;
+        appWindow.document.documentElement.dataset.colorMode = dark ? 'dark' : 'light';
+        const url = new URL(appWindow.location.href);
+        url.searchParams.set('theme', dark ? 'dark' : 'light');
+        appWindow.history.replaceState(null, '', url);
+      });
+
+      window.addEventListener('hashchange', () => {
+        const view = requestedView();
+        markView(view);
+        if (view !== shownView()) {
+          frame.contentWindow.location.replace(new URL(appUrl(view), location.href));
+        }
+      });
+
+      frame.addEventListener('load', () => {
+        // Jira supplies the margin around the app; here the shell does, to line up with the header.
+        frame.contentDocument.body.style.padding = narrow.matches
+          ? 'var(--ds-space-200)'
+          : 'var(--ds-space-200) var(--ds-space-300)';
+        const view = shownView();
+        markView(view);
+        if (view !== requestedView()) history.replaceState(null, '', `#${view}`);
+      });
+
+      paintTheme();
+      markView(requestedView());
+      frame.src = appUrl(requestedView());
+    </script>
+  </body>
+</html>

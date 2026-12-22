@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Change Impact Graph">
+  <rect width="512" height="512" rx="112" fill="#1868DB"/>
+  <g fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round">
+    <path d="M150 256H350"/>
+    <path d="M150 256C250 256 236 126 350 126"/>
+    <path d="M150 256C250 256 236 386 318 386"/>
+  </g>
+  <circle cx="142" cy="256" r="58" fill="#fff"/>
+  <circle cx="368" cy="126" r="42" fill="#fff"/>
+  <circle cx="368" cy="256" r="42" fill="#fff"/>
+  <circle cx="368" cy="386" r="36" fill="#1868DB" stroke="#FCA700" stroke-width="24"/>
+</svg>

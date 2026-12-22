@@ -26,7 +26,7 @@ export const previewAnalysis: Analysis = analyzeScenario({
   evidenceMeta: evidence.meta,
   evidenceWarnings: includeEvidence ? evidence.warnings : [],
   notes: [
-    'Local preview of the CHG-101 fixture.',
+    'Browser preview of the CHG-101 fixture.',
     includeEvidence
       ? 'Public FDA evidence is a checked-in snapshot, not live data.'
       : 'Public evidence is disabled for this preview.',
@@ -37,5 +37,5 @@ export const previewAnalysis: Analysis = analyzeScenario({
 export const previewPortfolio: Portfolio = buildPortfolio({
   mode: 'demo',
   analyses: getDemoPortfolioAnalyses(evidence),
-  notes: ['Local preview of the synthetic portfolio.'],
+  notes: ['Browser preview of the synthetic portfolio.'],
 });
