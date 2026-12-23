@@ -146,6 +146,18 @@ Put the link in `docs/JUDGES.md` and `docs/DEVPOST.md`.
 
 ## Architecture
 
+```mermaid
+flowchart TD
+    panel["Jira issue panel"] --> ui["Custom UI bundle"]
+    page["Portfolio page"] --> ui
+    ui --> resolvers["Resolvers<br/>validate and delegate"]
+    agent["Rovo agent<br/>Change Impact Analyst"] --> actions["Read-only actions"]
+    resolvers --> forge["src/forge<br/>Jira search, storage, tasks"]
+    resolvers --> engine["src/engine<br/>graph, rules, readiness, risk"]
+    actions --> engine
+    forge --> engine
+```
+
 ```text
 Jira issue                         Jira navigation
   └─ jira:issuePanel                 └─ jira:globalPage
